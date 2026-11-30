@@ -3,7 +3,7 @@
 ## LetsEncrypt DNS challenge in production
 
 {% hint style="info" %}
-Before you begin please make sure github environment was created using `yarn environment:init` script, check the [Create a Github Environment](../../deploy-set-up-a-server-hosted-environment/create-a-github-environment/) step.
+Before you begin please make sure github environment was created using `pnpm environment:init` script, check the [Create a Github Environment](../../deploy-set-up-a-server-hosted-environment/create-a-github-environment/) step.
 {% endhint %}
 
 If you are provisioning a **qa, staging** or **production** environment **behind a VPN** and wish to use LetsEncrypt there are 2 options depending on your DNS server provider.

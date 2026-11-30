@@ -3,7 +3,7 @@
 ### General information
 
 {% hint style="info" %}
-Backup and restore are configured automatically during environment creation by the `yarn environment:init` script. See **Create a GitHub Environment** for the standard setup process.
+Backup and restore are configured automatically during environment creation by the `pnpm environment:init` script. See **Create a GitHub Environment** for the standard setup process.
 
 This guide covers the following advanced topics:
 
@@ -56,7 +56,7 @@ Please check helm chart documentation and `values.yaml` for more information abo
 
 Each datastore has its own backup job, implemented as a Kubernetes `CronJob`. Backup and restore settings are defined in the `backup` (`restore`) section of the chart values file. Each datastore can have its own schedule and remote directory on the backup server.
 
-The backup server hostname is set with `backup.host` (`restore.host`) in the chart values, while the SSH user and key are stored in the `backup-server-ssh-credentials` secret. The `yarn environment:init` script populates the hostnames from the `BACKUP_HOST` and `RESTORE_HOST` GitHub environment variables.
+The backup server hostname is set with `backup.host` (`restore.host`) in the chart values, while the SSH user and key are stored in the `backup-server-ssh-credentials` secret. The `pnpm environment:init` script populates the hostnames from the `BACKUP_HOST` and `RESTORE_HOST` GitHub environment variables.
 
 Example:
 
@@ -74,7 +74,7 @@ Refer to the Helm chart documentation and `values.yaml` for details about the av
 
 Typically, backup jobs are configured only in the production environment, while restore jobs are configured only in the staging environment. However, there are no restrictions on configuring backup or restore on other environments. For example, backup and restore can be configured between development and QA environments for testing purposes.
 
-Backup server configuration is fully automated using Ansible playbooks. To bootstrap a backup server, provide its IP address or hostname to the `yarn environment:init` script and run the bootstrap process.
+Backup server configuration is fully automated using Ansible playbooks. To bootstrap a backup server, provide its IP address or hostname to the `pnpm environment:init` script and run the bootstrap process.
 
 {% hint style="info" %}
 A server can have either backup or restore configured — never both at the same time.

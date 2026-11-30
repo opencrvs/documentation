@@ -23,7 +23,7 @@ For an overview of what dashboards show and who uses them, see the [**Performanc
 
 Before configuring dashboards:
 
-* Metabase must be deployed and accessible. On server environments, it runs as the `dashboards` deployment of the `opencrvs-services` Helm chart (enabled with `dashboards.enabled: true`, which `yarn environment:init` sets by default) and is available at `https://metabase.<your_domain>`. Access to it can be restricted with `ingress.admin_console_allowlist`, see [IP Allowlisting](../installation/advanced-topics/ip-allowlisting.md). In development, start it with `yarn metabase` from the country config root.
+* Metabase must be deployed and accessible. On server environments, it runs as the `dashboards` deployment of the `opencrvs-services` Helm chart (enabled with `dashboards.enabled: true`, which `pnpm environment:init` sets by default) and is available at `https://metabase.<your_domain>`. Access to it can be restricted with `ingress.admin_console_allowlist`, see [IP Allowlisting](../installation/advanced-topics/ip-allowlisting.md). In development, start it with `yarn metabase` from the country config root.
 * You must have the Metabase admin credentials (`user@opencrvs.org` / `m3tabase` by default in development).
 * Public dashboard sharing must be enabled in Metabase for each dashboard you want to embed.
 

@@ -2,7 +2,7 @@
 
 #### Before you begin
 
-In this section you will run the `yarn environment:init` script in **your forked infrastructure repository** which will help you to configure OpenCRVS environments. This command:
+In this section you will run the `pnpm environment:init` script in **your forked infrastructure repository** which will help you to configure OpenCRVS environments. This command:
 
 * Creates GitHub environments
 * Drafts commands to bootstrap new servers
@@ -29,7 +29,7 @@ Make sure you completed environment preparation steps and have all required info
 
 ### Create github environments
 
-Environments are managed by `yarn environment:init` script. The script will create files that must be pushed to Git, so it is **advisable to run the script in a new branch in order to open a pull request.**
+Environments are managed by `pnpm environment:init` script. The script will create files that must be pushed to Git, so it is **advisable to run the script in a new branch in order to open a pull request.**
 
 Re-run script for each environment:
 
@@ -45,10 +45,10 @@ Configuring a **staging** or **prodution** Github environment requires you to ha
 No explicit **backup** _Github_ environment is created by this script anymore as of OpenCRVS v2.0.
 {% endhint %}
 
-To run the script, open terminal window and cd into your **forked infrastructure repository** and run the following command to start the configuration wizard:
+To run the script, open terminal window and cd into your **forked infrastructure repository** and run the following command to start the configuration wizard. The infrastructure repository uses pnpm; if you don't have it, run `corepack enable` first.
 
-<pre><code><strong>yarn install
-</strong><strong>yarn environment:init
+<pre><code><strong>pnpm install
+</strong><strong>pnpm environment:init
 </strong></code></pre>
 
 {% hint style="info" icon="triangle-exclamation" %}
@@ -59,18 +59,18 @@ You will be asked to provide values to configure key OpenCRVS components. Some a
 
 #### Environment management commands
 
-The `yarn environment:*` scripts in the infrastructure repository run the `opencrvs` command line tool shipped with the `@opencrvs/toolkit` package (version `2.1.0`):
+The `pnpm environment:*` scripts in the infrastructure repository run the `opencrvs` command line tool shipped with the `@opencrvs/toolkit` package (version `2.1.0`):
 
 | Command                             | Runs                                  | Purpose                                                                                                   |
 | ----------------------------------- | ------------------------------------- | --------------------------------------------------------------------------------------------------------- |
-| `yarn environment:init`             | `opencrvs environment init`           | Create or update a GitHub environment, its secrets and variables, Ansible inventory and Helm chart values |
-| `yarn environment:upgrade`          | `opencrvs environment upgrade`        | Upgrade the repository layout of existing environments to the current version (see below)                 |
-| `yarn environment:users`            | `opencrvs environment users`          | Manage SSH users in the Ansible inventory, see [SSH access](../../advanced-topics/ssh-access.md)          |
-| `yarn environment:update-workflows` | `opencrvs environment update-workflows` | Refresh the "Target environment" dropdown in all GitHub Actions workflows from the `environments/` folder |
-| `yarn environment:swarm-to-k8s`     | `opencrvs environment swarm-to-k8s`   | Used by the Docker Swarm to Kubernetes migration                                                          |
+| `pnpm environment:init`             | `opencrvs environment init`           | Create or update a GitHub environment, its secrets and variables, Ansible inventory and Helm chart values |
+| `pnpm environment:upgrade`          | `opencrvs environment upgrade`        | Upgrade the repository layout of existing environments to the current version (see below)                 |
+| `pnpm environment:users`            | `opencrvs environment users`          | Manage SSH users in the Ansible inventory, see [SSH access](../../advanced-topics/ssh-access.md)          |
+| `pnpm environment:update-workflows` | `opencrvs environment update-workflows` | Refresh the "Target environment" dropdown in all GitHub Actions workflows from the `environments/` folder |
+| `pnpm environment:swarm-to-k8s`     | `opencrvs environment swarm-to-k8s`   | Used by the Docker Swarm to Kubernetes migration                                                          |
 
 {% hint style="warning" %}
-**Upgrading from v2.0?** Ansible inventory files have moved from `infrastructure/server-setup/inventory/<environment name>.yml` to `environments/<environment name>/inventory.yml`, so each environment is self-contained in its own folder. `yarn environment:init` refuses to run while the old layout exists. Run `yarn environment:upgrade` once first: it moves every inventory file to its new location and updates the environment lists in the workflows.
+**Upgrading from v2.0?** Ansible inventory files have moved from `infrastructure/server-setup/inventory/<environment name>.yml` to `environments/<environment name>/inventory.yml`, so each environment is self-contained in its own folder. `pnpm environment:init` refuses to run while the old layout exists. Run `pnpm environment:upgrade` once first: it moves every inventory file to its new location and updates the environment lists in the workflows.
 {% endhint %}
 
 ### Environments init script questions
@@ -363,7 +363,7 @@ Review modified files:
   * `environments/<environment name>/opentelemetry/values.yaml`: OpenTelemetry Collector configuration. The collector receives traces from OpenCRVS services, Traefik and NGINX and forwards them to Elastic APM.
 
 {% hint style="warning" %}
-`values.yaml` files are generated and **overwritten every time you run** `yarn environment:init`. Put all your customisations in the `values.override.yaml` file next to each `values.yaml`, keeping the same YAML hierarchy. The script creates empty `values.override.yaml` files and never overwrites them. To remove a generated section, set its top-level key to `null` in `values.override.yaml`.
+`values.yaml` files are generated and **overwritten every time you run** `pnpm environment:init`. Put all your customisations in the `values.override.yaml` file next to each `values.yaml`, keeping the same YAML hierarchy. The script creates empty `values.override.yaml` files and never overwrites them. To remove a generated section, set its top-level key to `null` in `values.override.yaml`.
 {% endhint %}
 
 The generated values apply a hardened default configuration: Kubernetes network policies deny all traffic between namespaces except between `opencrvs-<environment name>` and `opencrvs-deps-<environment name>` (see [Kubernetes Network Policy](../../advanced-topics/kubernetes-network-policy.md)), OpenTelemetry tracing is enabled, and `OPENCRVS_ENVIRONMENT` is set to the environment name.

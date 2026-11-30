@@ -70,5 +70,5 @@ On an environment with restore configured, `RESTORE_ENCRYPTION_PASSPHRASE` is no
 | RESTORE\_HOST              | **IP address** of the backup server that this environment restores from. Passed to the Dependencies Helm chart as `restore.host`. Must be an IP address, not a hostname. Restore jobs fail if restore is enabled and this variable is not set.                                                          |
 
 {% hint style="warning" %}
-**Upgrading to v2.1:** the backup server address used to be read from the `host` key of the `backup-server-ssh-credentials` Kubernetes secret. It is now read from the `BACKUP_HOST` and `RESTORE_HOST` GitHub environment variables. Run `yarn environment:init` for every environment that uses backup or restore (e.g. **production** and **staging**) before deploying v2.1, so that these variables are created.
+**Upgrading to v2.1:** the backup server address used to be read from the `host` key of the `backup-server-ssh-credentials` Kubernetes secret. It is now read from the `BACKUP_HOST` and `RESTORE_HOST` GitHub environment variables. Run `pnpm environment:init` for every environment that uses backup or restore (e.g. **production** and **staging**) before deploying v2.1, so that these variables are created.
 {% endhint %}
