@@ -161,6 +161,7 @@
       * [Disk space management](technical/guides/installation/advanced-topics/disk-space-management.md)
       * [Elasticsearch disk management](technical/guides/installation/advanced-topics/elasticsearch-disk-management.md)
       * [Deploy OpenCRVS with external data stores](technical/guides/installation/advanced-topics/deploy-opencrvs-with-external-data-stores.md)
+      * [OpenCRVS HA deployment guide](technical/guides/installation/advanced-topics/opencrvs-ha-deployment-guide.md)
   * [Configuration](technical/guides/configuration/README.md)
     * [Administrative hierarchy](technical/guides/configuration/administrative-hierarchy/README.md)
       * [Administrative areas](technical/guides/configuration/administrative-hierarchy/administrative-areas.md)
