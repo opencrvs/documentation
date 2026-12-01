@@ -125,7 +125,7 @@ Country config frequently needs to read or write data in Core — for example, t
 * **User JWT** — where a request from Core carries the JWT of the human user who triggered it (for example some user notification triggers), country config can reuse it. The call is performed _as that user_, with that user's permissions.
 * **System client token** — a service-to-service token for a system client registered in the admin UI or by country config itself. This is appropriate for background work, scheduled jobs, or any flow where no human user is in the loop, and it is **required** for approving or rejecting a pending action.
 
-Event action triggers do not carry a user's token. Core sends a service token that only proves the request came from Core; it has no scopes and cannot be used to call back into Core.
+Event action triggers do not carry a user's token. Core signs each request to country config ([RFC 9421](https://www.rfc-editor.org/rfc/rfc9421)) and sends no token. Country config verifies the signature with the toolkit's `core` auth strategy (`coreRequestAuth` from `@opencrvs/toolkit/request-signing`). To call back into Core, country config needs a system client of its own.
 
 ***
 
