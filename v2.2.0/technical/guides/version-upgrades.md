@@ -187,13 +187,14 @@ git checkout -b upgrade-v<target-version>
 ## you are upgrading from the previous minor version, and refuses otherwise.
 npx @opencrvs/toolkit@<target-version> upgrade
 
-## Update npm dependencies
-yarn --force
+## Update npm dependencies. Use pnpm, or yarn if your country configuration
+## has a yarn.lock file.
+pnpm install               # or: yarn install --force
 
 ## Finally, we recommend autoformatting your code
-yarn prettier --write src/
+pnpm exec prettier --write src/   # or: yarn prettier --write src/
 ## If you are still on Docker Swarm (instead of kubernetes):
-yarn prettier --write infrastructure/
+pnpm exec prettier --write infrastructure/   # or: yarn prettier --write infrastructure/
 ```
 
 **Run locally**
@@ -354,6 +355,21 @@ When you notify staff of the downtime, instruct every user, especially those wor
 
 ### Country configuration (Step 2)
 
+#### Core signs its requests to country config
+
+Core no longer sends a token with its requests to country config. It signs each request, and country config verifies the signature with the `core` auth strategy. `npx @opencrvs/toolkit@2.2 upgrade` (Step 2) makes these changes:
+
+* Registers `coreRequestAuth` from `@opencrvs/toolkit/request-signing` and sets `auth: 'core'` on the routes that core calls.
+* Removes the `isServiceToken` checks. `isServiceToken` and `SERVICE_USER_ID` are removed from `@opencrvs/toolkit/authentication`.
+* Gives country config a system client of its own for its calls to core. It adds `COUNTRY_CONFIG_CLIENT_ID` and `COUNTRY_CONFIG_CLIENT_SECRET` to the environment and the constants, copies `src/api/core-api-token.ts` from the template, and adds the "Country config" integration to `INTEGRATIONS`.
+
+The upgrade lists each change that it could not make, with the file and the line. Check these yourself:
+
+* A handler of a request from core no longer gets a token. The upgrade adds a TODO comment above each read of the token. If the code calls core, use a token from `getCoreApiToken()`, and add the scopes that the call needs to the "Country config" integration.
+* A route with `auth: 'core'` cannot use `payload: { output: 'stream' }`.
+* Tests that call these routes must sign their requests with `createTestCoreKey()` from `@opencrvs/toolkit/request-signing`.
+* Start your country config and run `npx @opencrvs/toolkit verify-endpoints`. The `/config/*` endpoints must reject a request that core did not sign.
+
 #### Revocation: moving from a custom action to the core `REVOKED` status (optional)
 
 v2.2 adds the core `REVOKE_REGISTRATION` and `REINSTATE_REGISTRATION` actions and a `REVOKED` status. See [#revoke-and-reinstate-registration](configuration/events/actions/core-actions.md#revoke-and-reinstate-registration "mention").
@@ -438,7 +454,7 @@ Upgrading from v2.0.x needs nothing here: your data was migrated during the v2.0
 
 ### Country configuration (Step 2)
 
-`npx @opencrvs/toolkit upgrade` (run as `yarn opencrvs upgrade` above) makes these changes for you. Review each one in the diff:
+`npx @opencrvs/toolkit@<target-version> upgrade` (Step 2 above) makes these changes for you. Review each one in the diff:
 
 * Removes the Sentry wiring (`SENTRY_DSN`, the `hapi-sentry` plugin and its types).
 * Renames user and system trigger routes from `/triggers/...` to `/trigger/...`. It lists any reference it could not rewrite, for example a path built at runtime. Rename those by hand.
@@ -486,7 +502,7 @@ Also:
 * **Check disk headroom.** Logs are now kept for 30 days instead of 2. See [#logging-disk-space-requirements](installation/deploy-set-up-a-server-hosted-environment/preparation-steps/setup-infrastructure.md#logging-disk-space-requirements "mention").
 
 {% hint style="warning" %}
-**Still on Docker Swarm?** `yarn opencrvs upgrade` deletes the `infrastructure/` directory of your country configuration unless you pass `--docker-swarm`. That directory holds the "Migration swarm to k8s" workflow. If you plan to move to Kubernetes, do it while still on v2.0.x. See [migration-from-docker-swarm-guide.md](installation/deploy-set-up-a-server-hosted-environment/migration-from-docker-swarm-guide.md "mention").
+**Still on Docker Swarm?** `npx @opencrvs/toolkit@<target-version> upgrade` deletes the `infrastructure/` directory of your country configuration unless you pass `--docker-swarm`. That directory holds the "Migration swarm to k8s" workflow. If you plan to move to Kubernetes, do it while still on v2.0.x. See [migration-from-docker-swarm-guide.md](installation/deploy-set-up-a-server-hosted-environment/migration-from-docker-swarm-guide.md "mention").
 {% endhint %}
 
 ### After deploying
