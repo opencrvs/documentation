@@ -354,6 +354,21 @@ When you notify staff of the downtime, instruct every user, especially those wor
 
 ### Country configuration (Step 2)
 
+#### Core signs its requests to country config
+
+Core no longer sends a token with its requests to country config. It signs each request, and country config verifies the signature with the `core` auth strategy. `yarn opencrvs upgrade` makes these changes:
+
+* Registers `coreRequestAuth` from `@opencrvs/toolkit/request-signing` and sets `auth: 'core'` on the routes that core calls.
+* Removes the `isServiceToken` checks. `isServiceToken` and `SERVICE_USER_ID` are removed from `@opencrvs/toolkit/authentication`.
+* Gives country config a system client of its own for its calls to core. It adds `COUNTRY_CONFIG_CLIENT_ID` and `COUNTRY_CONFIG_CLIENT_SECRET` to the environment and the constants, copies `src/api/core-api-token.ts` from the template, and adds the "Country config" integration to `INTEGRATIONS`.
+
+The upgrade lists each change that it could not make, with the file and the line. Check these yourself:
+
+* A handler of a request from core no longer gets a token. The upgrade adds a TODO comment above each read of the token. If the code calls core, use a token from `getCoreApiToken()`, and add the scopes that the call needs to the "Country config" integration.
+* A route with `auth: 'core'` cannot use `payload: { output: 'stream' }`.
+* Tests that call these routes must sign their requests with `createTestCoreKey()` from `@opencrvs/toolkit/request-signing`.
+* Start your country config and run `npx @opencrvs/toolkit verify-endpoints`. The `/config/*` endpoints must reject a request that core did not sign.
+
 #### Revocation: moving from a custom action to the core `REVOKED` status (optional)
 
 v2.2 adds the core `REVOKE_REGISTRATION` and `REINSTATE_REGISTRATION` actions and a `REVOKED` status. See [#revoke-and-reinstate-registration](configuration/events/actions/core-actions.md#revoke-and-reinstate-registration "mention").
