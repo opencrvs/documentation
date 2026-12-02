@@ -245,7 +245,7 @@ defineScopes([{ type: 'integration.audit.read' }])
 
 **Request**
 
-`GET https://gateway.<your_domain>/events/integrations.audit?input=<url-encoded JSON>` with a user's `Authorization: Bearer <token>` header, for example `input={"json":{"id":"2fd153ab-86c8-45fb-990d-721140e46061","count":20}}`.
+`GET https://gateway.<your_domain>/events/integrations.audit?input=<url-encoded JSON>` with a user's `Authorization: Bearer <token>` header, for example `input={"id":"2fd153ab-86c8-45fb-990d-721140e46061","count":20}`.
 
 | Parameter   | Type   | Description                                                                                          |
 | ----------- | ------ | ---------------------------------------------------------------------------------------------------- |
