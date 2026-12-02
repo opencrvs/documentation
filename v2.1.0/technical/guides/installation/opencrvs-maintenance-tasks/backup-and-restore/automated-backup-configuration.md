@@ -20,7 +20,7 @@ backup:
 ```
 
 {% hint style="info" %}
-The backup server hostname is configured with `backup.host` and is no longer read from the `backup-server-ssh-credentials` secret. When the environment is managed by the `yarn environment:init` script, the value is populated from the `BACKUP_HOST` GitHub environment variable. A different host can be set per datastore with `postgres.backup.host` or `minio.backup.host`.
+The backup server hostname is configured with `backup.host` and is no longer read from the `backup-server-ssh-credentials` secret. When the environment is managed by the `pnpm environment:init` script, the value is populated from the `BACKUP_HOST` GitHub environment variable. A different host can be set per datastore with `postgres.backup.host` or `minio.backup.host`.
 {% endhint %}
 
 Push your changes to GitHub and Re-[Deploy Dependencies](../../deploy-set-up-a-server-hosted-environment/deploy/running-a-dependencies-deployment.md)

@@ -16,7 +16,7 @@ This section explains how to deploy OpenCRVS dependencies grouped in 3 helm char
   * MinIO
 * **Tracing:** [OpenTelemetry Collector](https://github.com/open-telemetry/opentelemetry-helm-charts) helm chart. It receives traces from OpenCRVS services, Traefik and NGINX and forwards them to Elastic APM. It is installed only when `environments/<env>/opentelemetry/values.yaml` exists.
 
-Environment configuration script (`yarn environment:init`) prepared configuration files (`values.yaml`) for deployment with default parameters. Navigate to `environments` folder inside infrastructure repository and review configuration files.
+Environment configuration script (`pnpm environment:init`) prepared configuration files (`values.yaml`) for deployment with default parameters. Navigate to `environments` folder inside infrastructure repository and review configuration files.
 
 Here is an example directory structure for a **development** environment:
 
@@ -38,7 +38,7 @@ environments/
 └── README.md
 ```
 
-A default configuration, created by the `yarn environment:init` script, is sufficient for inital deployments, but sometimes you may need to adjust TLS / SSL configuration or tweak some properties like static storage, etc. Put such changes in `environments/<env>/<chart>/values.override.yaml` (e.g. `environments/<env>/traefik/values.override.yaml`): `values.yaml` files are regenerated every time `yarn environment:init` runs.
+A default configuration, created by the `pnpm environment:init` script, is sufficient for inital deployments, but sometimes you may need to adjust TLS / SSL configuration or tweak some properties like static storage, etc. Put such changes in `environments/<env>/<chart>/values.override.yaml` (e.g. `environments/<env>/traefik/values.override.yaml`): `values.yaml` files are regenerated every time `pnpm environment:init` runs.
 
 ### Run dependencies deployment
 

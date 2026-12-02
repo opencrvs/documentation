@@ -5,7 +5,7 @@
 #### LetsEncrypt HTTPS Challenge
 
 {% hint style="info" %}
-`yarn environment:init` script automatically handles this configuration you, check the [Create a Github Environment](../../deploy-set-up-a-server-hosted-environment/create-a-github-environment/) step.
+`pnpm environment:init` script automatically handles this configuration you, check the [Create a Github Environment](../../deploy-set-up-a-server-hosted-environment/create-a-github-environment/) step.
 {% endhint %}
 
 If you are provisioning a **development** environment for learning purposes **outside of a VPN**, then this block is all you need in order to configure the LetsEncrypt HTTPS challenge mechanism for SSL cert generation.

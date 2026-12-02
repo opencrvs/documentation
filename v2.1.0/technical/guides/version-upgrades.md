@@ -193,8 +193,10 @@ yarn add @opencrvs/toolkit@2.x.x --exact
 ## Run codemod tool, which upgrades your countryconfig to support v2.1
 ## If you are still on Docker Swarm (instead of kubernetes), use the --docker-swarm flag!
 ## If this flag is set, the /infrastructure directory is kept.
-## Otherwise it is deleted in favour of a separate infrastucture repository.
-yarn opencrvs upgrade [--docker-swarm]
+## Otherwise the upgrade lists what is left in /infrastructure and asks before
+## deleting it, in favour of a separate infrastructure repository.
+## Pass --remove-infrastructure to delete it without asking.
+yarn opencrvs upgrade [--docker-swarm | --remove-infrastructure]
 
 ## At this point you might run in to merge conflicts under the /infrastructure directory.
 ## Now is the time to fix these!
@@ -259,11 +261,11 @@ To upgrade your environment details:
 ```bash
 ## IF on docker swarm
 cd <path>/opencrvs-<your-country>
+yarn environment:init
 
 ## IF on kubernetes
 cd <path>/opencrvs-<your-country>-infrastructure
-
-yarn environment:init
+pnpm environment:init
 ```
 
 The script will:
@@ -390,18 +392,18 @@ After merging the upstream infrastructure release into your fork:
 
 ```bash
 cd <path>/opencrvs-<your-country>-infrastructure
-yarn install
+pnpm install
 
 ## Moves each inventory file to environments/<environment>/inventory.yml
 ## and refreshes the environment lists in the GitHub workflows.
 ## environment:init refuses to run until this has been done.
-yarn environment:upgrade
+pnpm environment:upgrade
 
 ## Run once per environment
-yarn environment:init
+pnpm environment:init
 ```
 
-Running `yarn environment:init` for each environment:
+Running `pnpm environment:init` for each environment:
 
 * Stores the backup and restore server addresses as the GitHub variables `BACKUP_HOST` and `RESTORE_HOST`. They are no longer read from the SSH secret. **Run it for every environment that backs up or restores before you deploy v2.1**, otherwise backup and restore jobs have no host. Use IP addresses: the network policy for backups is built from them.
 * Regenerates `environments/<environment>/**/values.yaml`. The generated files turn on Kubernetes network policies (deny by default), OpenTelemetry tracing and `OPENCRVS_ENVIRONMENT`. They are overwritten on every run, so keep your own settings in the matching `values.override.yaml`.
@@ -414,7 +416,7 @@ Also:
 * **Check disk headroom.** Logs are now kept for 30 days instead of 2. See [#logging-disk-space-requirements](installation/deploy-set-up-a-server-hosted-environment/preparation-steps/setup-infrastructure.md#logging-disk-space-requirements "mention").
 
 {% hint style="warning" %}
-**Still on Docker Swarm?** `yarn opencrvs upgrade` deletes the `infrastructure/` directory of your country configuration unless you pass `--docker-swarm`. That directory holds the "Migration swarm to k8s" workflow. If you plan to move to Kubernetes, do it while still on v2.0.x. See [migration-from-docker-swarm-guide.md](installation/deploy-set-up-a-server-hosted-environment/migration-from-docker-swarm-guide.md "mention").
+**Still on Docker Swarm?** `yarn opencrvs upgrade` deletes the `infrastructure/` directory of your country configuration unless you pass `--docker-swarm`. From 2.1.4 it asks before deleting, and `--remove-infrastructure` deletes without asking. That directory holds the "Migration swarm to k8s" workflow. If you plan to move to Kubernetes, do it while still on v2.0.x. See [migration-from-docker-swarm-guide.md](installation/deploy-set-up-a-server-hosted-environment/migration-from-docker-swarm-guide.md "mention").
 {% endhint %}
 
 ### After deploying

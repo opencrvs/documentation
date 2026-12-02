@@ -36,7 +36,7 @@ Default posture per chart:
 `opencrvs-services` ships with `egress_mode: private` rather than `deny` so the application can reach the `dependencies` chart and other in-VPC services without every deployment having to configure `allowed_namespaces` up front.
 
 {% hint style="info" %}
-The table above shows the chart defaults. Environments created with `yarn environment:init` use a stricter configuration: the generated `values.yaml` files set `ingress_mode: deny` and `egress_mode: deny` on **both** charts, together with `allowed_namespaces` pointing at each other's namespace (see Cross-namespace access). Hardening steps 1-3 below are therefore already applied on these environments.
+The table above shows the chart defaults. Environments created with `pnpm environment:init` use a stricter configuration: the generated `values.yaml` files set `ingress_mode: deny` and `egress_mode: deny` on **both** charts, together with `allowed_namespaces` pointing at each other's namespace (see Cross-namespace access). Hardening steps 1-3 below are therefore already applied on these environments.
 {% endhint %}
 
 ### Public entry points
@@ -72,7 +72,7 @@ flowchart LR
 `{env}` in this diagram refers to the environment name (e.g. `production`, `qa`)
 
 {% hint style="info" %}
-Both sides are configured by default while running `yarn environment:init`.&#x20;
+Both sides are configured by default while running `pnpm environment:init`.&#x20;
 
 Setting `allowed_namespaces` on only one chart opens that chart's side of the connection but not the other — traffic still won't flow until both are set.
 {% endhint %}
