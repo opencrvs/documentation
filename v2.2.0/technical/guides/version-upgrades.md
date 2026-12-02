@@ -357,7 +357,7 @@ When you notify staff of the downtime, instruct every user, especially those wor
 
 #### Core signs its requests to country config
 
-Core no longer sends a token with its requests to country config. It signs each request, and country config verifies the signature with the `core` auth strategy. The upgrade command of Step 2, `npx @opencrvs/toolkit@<target-version> upgrade`, makes these changes:
+Core no longer sends a token with its requests to country config. It signs each request, and country config verifies the signature with the `core` auth strategy. `npx @opencrvs/toolkit@2.2 upgrade` (Step 2) makes these changes:
 
 * Registers `coreRequestAuth` from `@opencrvs/toolkit/request-signing` and sets `auth: 'core'` on the routes that core calls.
 * Removes the `isServiceToken` checks. `isServiceToken` and `SERVICE_USER_ID` are removed from `@opencrvs/toolkit/authentication`.
