@@ -38,7 +38,7 @@ Upgrades impact your infrastructure, data, integrations, and users. Following th
 
 {% hint style="warning" %}
 **Critical requirement** — OpenCRVS supports upgrading **one major/minor version at a time**.\
-For example: v1.9.x → v2.0.x → v2.1.x (not v1.9 → v2.1 directly).
+For example: v2.0.x → v2.1.x → v2.2.x (not v2.0 → v2.2 directly).
 {% endhint %}
 
 **Need help?** Contact us at [**team@opencrvs.org**](mailto:team@opencrvs.org).
@@ -156,7 +156,7 @@ These checks ensure your infrastructure is healthy, backups are reliable, and up
 
 **Version-specific changes**
 
-Read the notes for the version you are upgrading to, for example [#version-specific-notes-for-2.1](version-upgrades.md#version-specific-notes-for-2.1 "mention"), and the [release notes](../../releases/release-notes.md). They list the manual steps that the automated upgrade does not do for you.
+Read the notes for the version you are upgrading to, for example [#version-specific-notes-for-2.2](version-upgrades.md#version-specific-notes-for-2.2 "mention"), and the [release notes](../../releases/release-notes.md). They list the manual steps that the automated upgrade does not do for you.
 
 ### Step 2 — Update code and test locally
 
@@ -187,13 +187,14 @@ git checkout -b upgrade-v<target-version>
 ## you are upgrading from the previous minor version, and refuses otherwise.
 npx @opencrvs/toolkit@<target-version> upgrade
 
-## Update npm dependencies
-yarn --force
+## Update npm dependencies. Use pnpm, or yarn if your country configuration
+## has a yarn.lock file.
+pnpm install               # or: yarn install --force
 
 ## Finally, we recommend autoformatting your code
-yarn prettier --write src/
+pnpm exec prettier --write src/   # or: yarn prettier --write src/
 ## If you are still on Docker Swarm (instead of kubernetes):
-yarn prettier --write infrastructure/
+pnpm exec prettier --write infrastructure/   # or: yarn prettier --write infrastructure/
 ```
 
 **Run locally**
@@ -342,6 +343,12 @@ Use **Email All Users** to instruct staff to:
 
 These are the changes in v2.2 that need a decision or a manual step from you. Work through them alongside the seven steps above. The full list of changes is in the [release notes](../../releases/release-notes.md).
 
+{% hint style="danger" %}
+**Upgrade to v2.1.x first.**
+
+v2.2 upgrades only from v2.1.x. If your OpenCRVS or your country configuration is on v2.0.x or earlier, follow the [v2.1 upgrade guide](https://documentation.opencrvs.org/v2.1/technical/guides/version-upgrades) first. The upgrade command stops when your country configuration is not on v2.1.x, and it tells you which version to upgrade to first.
+{% endhint %}
+
 ### Before deploying (Step 6)
 
 {% hint style="danger" %}
@@ -353,6 +360,27 @@ When you notify staff of the downtime, instruct every user, especially those wor
 {% endhint %}
 
 ### Country configuration (Step 2)
+
+#### Core signs its requests to country config
+
+Core no longer sends a token with its requests to country config. It signs each request, and country config verifies the signature with the `core` auth strategy. `npx @opencrvs/toolkit@2.2 upgrade` (Step 2) makes these changes:
+
+* Registers `coreRequestAuth` from `@opencrvs/toolkit/request-signing` and sets `auth: 'core'` on the routes that core calls.
+* Removes the `isServiceToken` checks. `isServiceToken` and `SERVICE_USER_ID` are removed from `@opencrvs/toolkit/authentication`.
+* Gives country config a system client of its own for its calls to core. It adds `COUNTRY_CONFIG_CLIENT_ID` and `COUNTRY_CONFIG_CLIENT_SECRET` to the environment and the constants, copies `src/api/core-api-token.ts` from the template, and adds the "Country config" integration to `INTEGRATIONS`.
+
+The upgrade lists each change that it could not make, with the file and the line. Check these yourself:
+
+* A handler of a request from core no longer gets a token. The upgrade adds a TODO comment above each read of the token. If the code calls core, use a token from `getCoreApiToken()`, and add the scopes that the call needs to the "Country config" integration.
+* A route with `auth: 'core'` cannot use `payload: { output: 'stream' }`.
+* Tests that call these routes must sign their requests with `createTestCoreKey()` from `@opencrvs/toolkit/request-signing`.
+* Start your country config and run `npx @opencrvs/toolkit verify-endpoints`. The `/config/*` endpoints must reject a request that core did not sign.
+
+#### The `incomplete` flag is removed
+
+`InherentFlags.INCOMPLETE` no longer compiles, and the string `'incomplete'` (e.g. `record.read[flags=incomplete]`) matches nothing. Use the `NOTIFIED` status instead (`status` in workqueues and scope options, `event.status` in conditionals). An archived notification no longer matches, since its status is `ARCHIVED`.
+
+The upgrade command replaces `InherentFlags.INCOMPLETE` in workqueue queries with a `NOTIFIED` status filter (`replace-incomplete-flag`), and lists every other reference for you to change by hand. Remove the `flags.builtin.incomplete.label` translation, and reindex after the upgrade.
 
 #### Revocation: moving from a custom action to the core `REVOKED` status (optional)
 
@@ -366,7 +394,7 @@ Below, "your revoked flag" means the flag your custom revoke adds. The examples 
 **Do not delete the custom revoke action or your revoked flag.** Flags are recalculated from the current configuration, so removing them un-revokes every record revoked with them. Keep both, and stop new custom revocations instead.
 {% endhint %}
 
-1. **Event configuration.** Add the core actions next to the custom ones. Copy the custom actions' `label`, `icon`, `supportingCopy`, `form` and `flags`, leaving out every operation on your revoked flag: the `REVOKED` status replaces it. Hide the core revoke on records revoked the old way:
+1. **Event configuration.** Add the core actions next to the custom ones. Copy the custom actions' `label`, `icon`, `dialogCopy` (`supportingCopy` before 2.2), `form` and `flags`, leaving out every operation on your revoked flag: the `REVOKED` status replaces it. Hide the core revoke on records revoked the old way:
 
    ```ts
    {
@@ -418,77 +446,3 @@ Below, "your revoked flag" means the flag your custom revoke adds. The examples 
    * Reinstatements: your custom reinstate's `custom_action_type` (`'REINSTATE_REVOKE_REGISTRATION'` in the reference configuration), and `action_type = 'REINSTATE_REGISTRATION'`.
 
 Users will see two kinds of revoked record. Records revoked before the move show as Registered with your revoked flag. Records revoked after it show the `Revoked` status.
-
-***
-
-## Version-specific notes for 2.1
-
-These are the changes in v2.1 that need a decision or a manual step from you. Work through them alongside the seven steps above. The full list of changes is in the [release notes](../../releases/release-notes.md).
-
-{% hint style="danger" %}
-**Upgrading from v1.9.x? Upgrade to v2.0.0 first.**
-
-v2.1 removes MongoDB and deletes the tooling that migrates MongoDB data into PostgreSQL. v2.0.0 is the only release that can migrate your data. Deploy v2.0.0, confirm the migration finished, and only then upgrade to v2.1.
-
-* **Kubernetes:** the migration runs automatically as a Helm `pre-install,pre-upgrade` hook when `data_migration_legacy.enabled` is `true` (the default). If you disabled it, re-enable it while on v2.0.0.
-* **Docker Swarm:** the `legacy-data-migration` service runs the first time you deploy v2.0.0. If it was removed before it ran, restore it from the v2.0.0 release and run it while still on v2.0.0.
-
-Upgrading from v2.0.x needs nothing here: your data was migrated during the v2.0.0 upgrade.
-{% endhint %}
-
-### Country configuration (Step 2)
-
-`npx @opencrvs/toolkit upgrade` (run as `yarn opencrvs upgrade` above) makes these changes for you. Review each one in the diff:
-
-* Removes the Sentry wiring (`SENTRY_DSN`, the `hapi-sentry` plugin and its types).
-* Renames user and system trigger routes from `/triggers/...` to `/trigger/...`. It lists any reference it could not rewrite, for example a path built at runtime. Rename those by hand.
-* Adds the `password-reset-link` and `username-reminder-link` notification templates. Account recovery is now done with a single-use link, and it fails for every user if these templates are missing. Recovery links are built from `LOGIN_URL`, so check that value in every environment.
-* Adds explicit `APPROVE_CORRECTION` and `REJECT_CORRECTION` action configurations where `REQUEST_CORRECTION` has `flags` or `conditionals`. These actions no longer inherit the request's configuration.
-* Replaces `InherentFlags.INCOMPLETE` in workqueue queries with a `NOTIFIED` status filter (`replace-incomplete-flag`), and lists every other reference for you to change by hand.
-* Adds new translations.
-
-Check these yourself:
-
-* **The `incomplete` flag is removed.** `InherentFlags.INCOMPLETE` no longer compiles, and the string `'incomplete'` (e.g. `record.read[flags=incomplete]`) matches nothing. Use the `NOTIFIED` status instead (`status` in workqueues and scope options, `event.status` in conditionals). An archived notification no longer matches, since its status is `ARCHIVED`. Remove the `flags.builtin.incomplete.label` translation and reindex after upgrading.
-* **Confirming asynchronous actions.** If your country configuration confirms actions asynchronously (it returns `202` from an action trigger and accepts or rejects later), that call must now be made with a system client holding `record.action.accept` / `record.action.reject`. The user's token and the old token-exchange grant no longer work. See [action-confirmation.md](configuration/action-triggers/action-confirmation.md "mention").
-* **MOSIP.** The MOSIP integration is released with core. Give `mosip-api` its own system client holding `record.action.accept` and `record.read`, include `eventId` in the payload sent to `/events/registration`, and make sure `MOSIP_WEBSUB_SECRET` equals the `hub.secret` your WebSub subscription was created with. See [mosip-deployment.md](configuration/integrations/mosip-deployment.md "mention").
-* **Location API clients.** `POST /locations` and `POST /administrative-areas` no longer update existing entries, and `validUntil` is no longer returned. Scripts that re-post locations to change them must use `PUT`. See [updates-and-versioning.md](configuration/administrative-hierarchy/updates-and-versioning.md "mention").
-* **Attachment uploads.** Integrations that upload attachments should send `eventId`. `path` is deprecated.
-* **Unarchive.** The new `record.unarchive` scope is not granted to any role in the reference country configuration. Add it to the roles that should be able to restore archived records.
-
-### Infrastructure repository and GitHub environments (Steps 2 and 3)
-
-After merging the upstream infrastructure release into your fork:
-
-```bash
-cd <path>/opencrvs-<your-country>-infrastructure
-yarn install
-
-## Moves each inventory file to environments/<environment>/inventory.yml
-## and refreshes the environment lists in the GitHub workflows.
-## environment:init refuses to run until this has been done.
-yarn environment:upgrade
-
-## Run once per environment
-yarn environment:init
-```
-
-Running `yarn environment:init` for each environment:
-
-* Stores the backup and restore server addresses as the GitHub variables `BACKUP_HOST` and `RESTORE_HOST`. They are no longer read from the SSH secret. **Run it for every environment that backs up or restores before you deploy v2.1**, otherwise backup and restore jobs have no host. Use IP addresses: the network policy for backups is built from them.
-* Regenerates `environments/<environment>/**/values.yaml`. The generated files turn on Kubernetes network policies (deny by default), OpenTelemetry tracing and `OPENCRVS_ENVIRONMENT`. They are overwritten on every run, so keep your own settings in the matching `values.override.yaml`.
-
-Also:
-
-* **Delete the `SENTRY_DSN` secret.** Sentry has been removed.
-* **Remove the `MONGODB_ADMIN_USER` / `MONGODB_ADMIN_PASSWORD` secrets** if they are still present.
-* **Check `CONFIG_TOKEN_EXPIRY_SECONDS`.** It is now the lifetime of the short-lived access token and must not be set above `600`. If you raised it to make sessions longer, remove the override and set `CONFIG_REFRESH_TOKEN_EXPIRY_SECONDS` instead (default one week).
-* **Check disk headroom.** Logs are now kept for 30 days instead of 2. See [#logging-disk-space-requirements](installation/deploy-set-up-a-server-hosted-environment/preparation-steps/setup-infrastructure.md#logging-disk-space-requirements "mention").
-
-{% hint style="warning" %}
-**Still on Docker Swarm?** `yarn opencrvs upgrade` deletes the `infrastructure/` directory of your country configuration unless you pass `--docker-swarm`. That directory holds the "Migration swarm to k8s" workflow. If you plan to move to Kubernetes, do it while still on v2.0.x. See [migration-from-docker-swarm-guide.md](installation/deploy-set-up-a-server-hosted-environment/migration-from-docker-swarm-guide.md "mention").
-{% endhint %}
-
-### After deploying
-
-* The public `events.<domain>` route has been removed. Integrations must reach the events API through the gateway.

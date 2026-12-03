@@ -25,7 +25,7 @@ TODO: Insert zip of 2.1 Config files
 **Countryconfig changelog:** [**https://github.com/opencrvs/opencrvs-core/blob/v2.1.0/packages/countryconfig-template/CHANGELOG.md#210-release-candidate**](https://github.com/opencrvs/opencrvs-core/blob/v2.1.0/packages/countryconfig-template/CHANGELOG.md#210-release-candidate)
 
 {% hint style="warning" %}
-Read [#version-specific-notes-for-2.1](../technical/guides/version-upgrades.md#version-specific-notes-for-2.1 "mention") before upgrading. Countries on v1.9.x must upgrade to v2.0.0 first.
+Read the [version-specific notes for 2.1](https://documentation.opencrvs.org/v2.1/technical/guides/version-upgrades#version-specific-notes-for-2.1) before upgrading. Countries on v1.9.x must upgrade to v2.0.0 first.
 {% endhint %}
 
 #### **Key highlights**

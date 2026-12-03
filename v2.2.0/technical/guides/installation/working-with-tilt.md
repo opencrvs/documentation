@@ -11,7 +11,7 @@ Tilt builds two images from your country configuration, `opencrvs/ocrvs-countryc
 | Namespace           | Contents                                                     |
 | ------------------- | ------------------------------------------------------------ |
 | `traefik`           | Traefik, which serves OpenCRVS at `opencrvs.localhost`       |
-| `opencrvs-deps-dev` | Dependencies: Elasticsearch, MinIO, Redis and PostgreSQL     |
+| `opencrvs-deps-dev` | Dependencies: Elasticsearch, RustFS, Redis and PostgreSQL     |
 | `opencrvs-dev`      | OpenCRVS Core services and your country configuration        |
 
 OpenCRVS Core services use the official published Docker images for the configured release, only your country configuration is built locally.
@@ -74,7 +74,7 @@ To connect to a dependency from your computer, for example with a database clien
 kubectl port-forward -n opencrvs-deps-dev svc/postgres 5432:5432        # PostgreSQL
 kubectl port-forward -n opencrvs-deps-dev svc/elasticsearch 9200:9200   # Elasticsearch
 kubectl port-forward -n opencrvs-deps-dev svc/redis 6379:6379           # Redis
-kubectl port-forward -n opencrvs-deps-dev svc/rustfs 3536:3536           # RustFS console, http://localhost:3536
+kubectl port-forward -n opencrvs-deps-dev svc/rustfs 3536:3536          # RustFS console, http://localhost:3536
 ```
 
 Keep the command running while you use the connection.
@@ -113,6 +113,10 @@ Keep both variables on the same release. Tilt downloads the charts again when `O
 #### Kubernetes engine
 
 Tilt detects your engine from the current `kubectl` context. To override the detection, set `LOCAL_K8S=minikube` (Traefik as a NodePort on port 30080) or `LOCAL_K8S=orbstack` (Traefik as a `LoadBalancer` on port 80). See [Prerequisites](prerequisites.md#start-a-local-kubernetes-cluster).
+
+#### Add your own resources
+
+To deploy something next to OpenCRVS, for example a companion application or an extra Helm chart, use `tilt/custom.tilt`. See [Customising Tilt](customising-tilt.md).
 
 ### Stop Tilt
 

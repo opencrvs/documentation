@@ -54,10 +54,6 @@ Return `HTTP 202` when the decision is not available yet, for example while wait
 
 **Credentials**
 
-{% hint style="danger" %}
-Do not call `accept` or `reject` with the token Core sent to your trigger. That token only proves the request came from Core — it carries no scopes.
-{% endhint %}
-
 Call Core with **your country configuration's own system client**. The client needs:
 
 | Scope                  | Needed to                  |
