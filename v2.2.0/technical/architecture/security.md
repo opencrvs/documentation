@@ -89,7 +89,7 @@ All user authentication requires two factors:
 
 This ensures that only users with access to authenticated hardware can log in to OpenCRVS, even if their password is compromised.
 
-Sessions use short-lived access tokens (10 minutes by default) renewed with rotating refresh tokens; reusing an old refresh token ends the session. Forgotten passwords and usernames are recovered through a single-use, time-limited link sent to the account's registered email or phone number, and the recovery endpoint responds identically whether or not an account exists, so it cannot be used to discover accounts.
+Sessions use short-lived access tokens (10 minutes by default) renewed with rotating refresh tokens; reusing an old refresh token ends the session. A password change also ends every session that started before the change, and the client logs the user out after they change their password. Forgotten passwords and usernames are recovered through a single-use, time-limited link sent to the account's registered email or phone number, and the recovery endpoint responds identically whether or not an account exists, so it cannot be used to discover accounts.
 
 #### 4.2 Role-based access controls
 
