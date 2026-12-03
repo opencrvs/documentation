@@ -6,11 +6,11 @@ OpenCRVS can be deployed on decoupled infrastructure with clear permissions and 
 
 On managed Kubernetes you can grant access to managed data stores per pod rather than per node by mapping OpenCRVS service accounts to cloud identities, see [Kubernetes service accounts](kubernetes-service-accounts.md).
 
-Only full backup and restore process jobs have support for decoupled data stores. Please refer to official Postgres and MinIO documentation how to configure backup/restore.
+Only full backup and restore process jobs have support for decoupled data stores. Please refer to official Postgres and RustFS documentation how to configure backup/restore.
 
 Supported data stores:
 
-* MinIO
+* RustFS
 * Elasticsearch
 * Postgres
 
@@ -65,17 +65,15 @@ Copy
 * `CREATEROLE`: Allows creating new roles.
 * `REPLICATION`: Not necessary unless you want replication privileges (optional).
 
-## S3 object store (RustFS)
-
-The documents service uses the plain S3 API. You can use any S3-compatible store. The dependencies chart deploys RustFS by default.
+## S3 Storage
 
 Assumptions made:
 
-* The S3 API port of the store is available from Kubernetes cluster nodes
-* OpenCRVS DevOps/Sysadmin has the admin user credentials of the store
-* The store is exposed to browsers on a URL that you set as `s3.public_endpoint` (for example `https://s3.example.org`). The services chart signs document URLs for this URL.
+* S3 API port is available from Kubernetes cluster nodes
+* OpenCRVS DevOps/Sysadmin has RustFS admin user credentials
+* S3 API is available for clients browsers (required for presigned URLs).
 
-### Configure OpenCRVS to use an external S3 store
+### Configure OpenCRVS to use external S3 backend
 
 1. Modify GitHub secrets for your environment:
    1. `S3_ADMIN_ACCESS_KEY`
@@ -87,14 +85,24 @@ Assumptions made:
        rustfs:
          enabled: false
        ```
-   2.  Open `environments/<environment>/opencrvs-services/values.override.yaml` and add following lines to point OpenCRVS to external S3 server:<br>
-
-       ```yaml
-       s3:
-         host: <hostname or IP address>
-         port: <port>
-         public_endpoint: <URL that browsers use, with protocol>
-       ```
+   2.  Open `environments/<environment>/opencrvs-services/values.override.yaml` and add following lines to point OpenCRVS to external S3 storage:<br>
+        ```yaml
+        s3:
+          # hostname or IP address, port and protocel for OpenCRVS backend calls
+          protocol: https
+          host: 1.2.3.4
+          port: 3535
+          # Public endpoint for client (browser) calls
+          public_endpoint: https://s3.example.com
+        ```
+       Google Cloud example:
+        ```yaml
+        s3:
+          host: storage.googleapis.com
+          port: 443
+          protocol: https
+          public_endpoint: https://storage.googleapis.com
+        ```
 3. Commit your changes to GitHub
 4. Deploy Dependencies
 5. Deploy OpenCRVS

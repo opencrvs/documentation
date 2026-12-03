@@ -20,7 +20,7 @@ OpenCRVS dependencies helm chart includes a built-in backup and restore features
 Supported data stores:
 
 * PostgreSQL
-* RustFS (S3 object store)
+* RustFS
 
 {% hint style="info" %}
 Elasticsearch doesn't support backup and restore, please use re-index job instead

@@ -13,7 +13,7 @@ This section explains how to deploy OpenCRVS dependencies grouped in 3 helm char
   * PostgreSQL
   * Elasticsearch
   * Redis
-  * RustFS (S3 object store)
+  * RustFS
 * **Tracing:** [OpenTelemetry Collector](https://github.com/open-telemetry/opentelemetry-helm-charts) helm chart. It receives traces from OpenCRVS services, Traefik and NGINX and forwards them to Elastic APM. It is installed only when `environments/<env>/opentelemetry/values.yaml` exists.
 
 Environment configuration script (`yarn environment:init`) prepared configuration files (`values.yaml`) for deployment with default parameters. Navigate to `environments` folder inside infrastructure repository and review configuration files.
