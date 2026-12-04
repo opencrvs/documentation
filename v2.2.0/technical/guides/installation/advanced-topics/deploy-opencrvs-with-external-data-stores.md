@@ -10,9 +10,10 @@ Only full backup and restore process jobs have support for decoupled data stores
 
 Supported data stores:
 
-* RustFS
-* Elasticsearch
 * Postgres
+* S3 object store
+* Elasticsearch
+* Redis
 
 ## Postgres
 
@@ -129,6 +130,48 @@ Assumptions made:
 
        ```yaml
        elasticsearch:
+         host: <hostname or IP address>
+       ```
+3. Commit your changes to GitHub
+4. Deploy Dependencies
+5. Deploy OpenCRVS
+
+## Redis
+
+Assumptions made:
+
+* The Redis server is version 6.2 or later, or a compatible server such as Valkey
+* The Redis server accepts connections on port 6379 without TLS. OpenCRVS has no setting for another port or for TLS.
+* Redis port 6379 is available from Kubernetes nodes
+* OpenCRVS DevOps/Sysadmin created 2 users on the Redis server: 1 user for the `auth` service and 1 user for the `gateway` service. Each user can run the commands `SET`, `SETEX`, `GET`, `GETDEL` and `DEL`.
+
+### Configure OpenCRVS to use external Redis
+
+1. Create the secret `redis-opencrvs-users` in the namespace of the `opencrvs-services` chart (`opencrvs-<environment>`). The `opencrvs-services` chart never creates this secret. For an external Redis, the workflows do not create it either.
+
+   ```bash
+   kubectl create namespace opencrvs-<environment> || true
+   kubectl create secret generic redis-opencrvs-users -n opencrvs-<environment> \
+     --from-literal=GATEWAY_REDIS_USERNAME=<gateway user name> \
+     --from-literal=GATEWAY_REDIS_PASSWORD=<gateway password> \
+     --from-literal=AUTH_REDIS_USERNAME=<auth user name> \
+     --from-literal=AUTH_REDIS_PASSWORD=<auth password>
+   ```
+
+   The namespace can exist already. Then the first command prints an error that you can ignore.
+2. Modify Dependencies helm chart configuration:
+   1.  Open `environments/<environment>/dependencies/values.override.yaml` and add following lines to disable Redis:
+
+       ```yaml
+       redis:
+         enabled: false
+       ```
+
+       The workflow **Deploy OpenCRVS** copies the secret `redis-opencrvs-users` from the namespace of the `dependencies` chart to the namespace of OpenCRVS, if the secret exists there. The copy replaces your secret. With `redis.enabled: false`, the `dependencies` chart does not create the secret, so there is nothing to copy.
+   2.  Open `environments/<environment>/opencrvs-services/values.override.yaml` and add following lines to point OpenCRVS to external Redis server:
+
+       ```yaml
+       redis:
          host: <hostname or IP address>
        ```
 3. Commit your changes to GitHub
