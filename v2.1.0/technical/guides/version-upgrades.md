@@ -416,7 +416,7 @@ Also:
 * **Check disk headroom.** Logs are now kept for 30 days instead of 2. See [#logging-disk-space-requirements](installation/deploy-set-up-a-server-hosted-environment/preparation-steps/setup-infrastructure.md#logging-disk-space-requirements "mention").
 
 {% hint style="warning" %}
-**Still on Docker Swarm?** `yarn opencrvs upgrade` deletes the `infrastructure/` directory of your country configuration unless you pass `--docker-swarm`. From 2.1.4 it asks before deleting, and `--remove-infrastructure` deletes without asking. That directory holds the "Migration swarm to k8s" workflow. If you plan to move to Kubernetes, do it while still on v2.0.x. See [migration-from-docker-swarm-guide.md](installation/deploy-set-up-a-server-hosted-environment/migration-from-docker-swarm-guide.md "mention").
+**Still on Docker Swarm?** `yarn opencrvs upgrade` deletes the `infrastructure/` directory of your country configuration unless you pass `--docker-swarm`. From 2.1.5 it asks before deleting, and `--remove-infrastructure` deletes without asking. That directory holds the "Migration swarm to k8s" workflow. If you plan to move to Kubernetes, do it while still on v2.0.x. See [migration-from-docker-swarm-guide.md](installation/deploy-set-up-a-server-hosted-environment/migration-from-docker-swarm-guide.md "mention").
 {% endhint %}
 
 ### After deploying
