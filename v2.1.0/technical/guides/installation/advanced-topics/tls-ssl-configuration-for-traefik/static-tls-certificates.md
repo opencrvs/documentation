@@ -3,7 +3,7 @@
 ## Static TLS certificates
 
 {% hint style="info" %}
-`yarn environment:init` script automatically handles this configuration you, check the [Create a Github Environment](../../deploy-set-up-a-server-hosted-environment/create-a-github-environment/) step
+`pnpm environment:init` script automatically handles this configuration you, check the [Create a Github Environment](../../deploy-set-up-a-server-hosted-environment/create-a-github-environment/) step
 {% endhint %}
 
 #### Static TLS certificates

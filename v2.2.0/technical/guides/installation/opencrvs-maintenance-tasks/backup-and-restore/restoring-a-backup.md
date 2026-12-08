@@ -131,7 +131,7 @@ restore:
 ```
 
 {% hint style="warning" %}
-Restore jobs fail if `restore.host` is not set. When the environment is managed by the `yarn environment:init` script, the value is populated from the `RESTORE_HOST` GitHub environment variable. Re-run `yarn environment:init` for the environment if `RESTORE_HOST` is missing.
+Restore jobs fail if `restore.host` is not set. When the environment is managed by the `pnpm environment:init` script, the value is populated from the `RESTORE_HOST` GitHub environment variable. Re-run `pnpm environment:init` for the environment if `RESTORE_HOST` is missing.
 {% endhint %}
 
 Push your changes to github and Re-[Deploy Dependencies](../../deploy-set-up-a-server-hosted-environment/deploy/running-a-dependencies-deployment.md)
