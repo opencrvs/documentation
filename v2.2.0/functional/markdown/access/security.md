@@ -54,6 +54,7 @@ Each OpenCRVS user is issued a **unique username and password**.
 * Initially issued as a **temporary password**
 * Must be changed on first login
 * Can be reset through self-service or by an administrator
+* When a user changes their password in **Settings**, the user is logged out. The login page shows a message that the password changed. The user must log in again with the new password.
 * Never displayed in clear text to administrators
 
 #### Forgotten password or username

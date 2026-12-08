@@ -206,6 +206,32 @@ Nothing special: the integration exchanges its client id and secret for an acces
 
 ***
 
+#### Declaring integrations with `GET /config/integrations`
+
+{% hint style="info" %}
+Available from OpenCRVS **2.2**.
+{% endhint %}
+
+Your country configuration can declare integrations on a `GET /config/integrations` route. The events service reads this route every 60 seconds, and makes or updates one system client for each declared integration. A change in the route takes effect without a restart of events.
+
+The route returns a list. Each item has this shape:
+
+| Parameter  | Type      | Description                                           |
+| ---------- | --------- | ----------------------------------------------------- |
+| `name`     | string    | A name for the client. It is shown in the Integrations list |
+| `clientId` | UUID      | The client id. Events finds the system client by this id |
+| `scopes`   | string\[] | Encoded scopes (see above). Events refuses an invalid scope |
+
+The route never returns a secret. The deployment gives the secret to the integrating system. It gives only the SHA-256 hash of the secret (in hex) to events. Events reads the hashes from the JSON file at `INTEGRATION_SECRET_HASHES_PATH`. The file maps each client id to its hash. If the variable is not set, or the file does not exist, events makes no declared integration and logs a warning.
+
+The reference country configuration (`packages/countryconfig-template`) declares each entry of its `INTEGRATIONS` array that has a `clientId`.
+
+Events takes over a client that `/trigger/system/ready` made with the same client id. If the hash file no longer has the hash of a declared integration, events disables the client.
+
+In the Integrations list, the National System Administrator cannot change a declared client. The list marks it "Managed by country config".
+
+***
+
 #### Integration audit log
 
 Every operation a system client performs is recorded in its own audit log. A user whose role has the `integration.audit.read` scope can read it through the `integrations.audit` endpoint of the events service. The scope is separate from `integration.create`, so read-only oversight can be granted on its own. It takes no options: system clients have no office or administrative area, so access is always national.
@@ -219,7 +245,7 @@ defineScopes([{ type: 'integration.audit.read' }])
 
 **Request**
 
-`GET https://gateway.<your_domain>/events/integrations.audit?input=<url-encoded JSON>` with a user's `Authorization: Bearer <token>` header, for example `input={"json":{"id":"2fd153ab-86c8-45fb-990d-721140e46061","count":20}}`.
+`GET https://gateway.<your_domain>/events/integrations.audit?input=<url-encoded JSON>` with a user's `Authorization: Bearer <token>` header, for example `input={"id":"2fd153ab-86c8-45fb-990d-721140e46061","count":20}`.
 
 | Parameter   | Type   | Description                                                                                          |
 | ----------- | ------ | ---------------------------------------------------------------------------------------------------- |

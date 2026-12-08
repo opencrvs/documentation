@@ -34,7 +34,7 @@ All user-specific triggers include a `Recipient` object in the payload, describi
 
 The event triggers can accept the action synchronously (HTTP 200), reject it synchronously (HTTP 400), or defer the response for asynchronous external validation (HTTP 202). A deferred action must later be accepted or rejected with the country configuration's own system client credentials — see [Action confirmation](action-confirmation.md). [Example](../integrations/mosip-registration-integration.md)
 
-The `Authorization` header of an event trigger request carries a service token that only proves the request came from OpenCRVS Core. It has no scopes, so it cannot be used to call back into Core.
+An event trigger request carries no token. OpenCRVS Core signs each request ([RFC 9421](https://www.rfc-editor.org/rfc/rfc9421)), and country config verifies the signature with the `core` auth strategy (`coreRequestAuth` from `@opencrvs/toolkit/request-signing`). Set `auth: 'core'` on the trigger routes. To call back into Core, use the country configuration's own system client.
 
 | Path                                                 | Payload                                                                                                                                | Triggered when                                                                                                                                  |
 | ---------------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------- |

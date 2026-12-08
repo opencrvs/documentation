@@ -148,13 +148,15 @@ OpenCRVS does not ship or configure a WAF. Choose a provider (for example Cloudf
 * Block common web attacks (OWASP Top 10) and bots with managed rule sets.
 * Absorb DDoS attacks.
 
+To also require users to sign in with an identity provider before they reach OpenCRVS, use an access proxy. For a worked example with open source alternatives, see [Access proxy example: Cloudflare Access with Google](access-proxy-example-cloudflare-access.md).
+
 #### Restrict access in OpenCRVS
 
 {% hint style="warning" %}
 OpenCRVS deployment scripts provide basic protection and configuration options only. Use them together with a WAF, not instead of one.
 {% endhint %}
 
-* Limit the application to known IP ranges, and the Kibana, MinIO and Metabase consoles to administrator IPs only. See [IP Allowlisting](ip-allowlisting.md).
+* Limit the application to known IP ranges, and the Kibana, RustFS and Metabase consoles to administrator IPs only. See [IP Allowlisting](ip-allowlisting.md).
 * Keep the default Kubernetes network policies and host firewall enabled. See [Kubernetes Network Policy](kubernetes-network-policy.md) and [Ubuntu Firewall configuration](ubuntu-firewall-configuration.md).
 * Require a VPN or bastion host for SSH. See [SSH access](ssh-access.md).
 * Never disable 2FA in production.

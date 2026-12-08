@@ -312,14 +312,14 @@ Read the event and take the `id` of the `REGISTER` action that is still `Request
 
 ```sh
 curl -G http://localhost:7070/events/event.get \
-  --data-urlencode 'input={"json":{"eventId":"<EVENT_ID>"}}' \
+  --data-urlencode 'input={"eventId":"<EVENT_ID>"}' \
   -H "Authorization: Bearer <SYSTEM_TOKEN>"
 ```
 
-The event document comes back under `result.data.json`. If you have `jq`, pipe the response through it to print the id directly:
+The event document comes back under `result.data`. If you have `jq`, pipe the response through it to print the id directly:
 
 ```sh
-jq -r '.result.data.json.actions[]
+jq -r '.result.data.actions[]
        | select(.type == "REGISTER" and .status == "Requested")
        | .id'
 ```
@@ -334,7 +334,7 @@ If there is more than one such action, the record has been through registration 
 curl -X POST http://localhost:7070/events/event.actions.register.reject \
   -H 'Content-Type: application/json' \
   -H "Authorization: Bearer <SYSTEM_TOKEN>" \
-  -d '{"json":{"eventId":"<EVENT_ID>","actionId":"<ACTION_ID>","transactionId":"<ANY_UNIQUE_STRING>"}}'
+  -d '{"eventId":"<EVENT_ID>","actionId":"<ACTION_ID>","transactionId":"<ANY_UNIQUE_STRING>"}'
 ```
 
 The record leaves the workqueue and is unassigned. Calling this again for the same action is safe: the second call returns the event unchanged.
