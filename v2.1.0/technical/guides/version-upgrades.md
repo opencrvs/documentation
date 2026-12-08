@@ -282,10 +282,11 @@ The script will:
    3. Click **Run workflow**
    4. Choose **'qa'** as **'Machine to provision'**
    5. Click **Run workflow**
-2. Run **Deploy** GitHub Action using:
+2. On Kubernetes, run the **Deploy Dependencies** GitHub Action for **'qa'**. Every release can update the dependencies (databases, logging, monitoring, backups), and **Deploy** does not update them. See [Running a dependencies deployment](installation/deploy-set-up-a-server-hosted-environment/deploy/running-a-dependencies-deployment.md).
+3. Run **Deploy** GitHub Action using:
    * New opencrvs-core release version
    * The new countryconfig Docker image git hash
-3. **Do not reset** the environment (migrations run automatically)
+4. **Do not reset** the environment (migrations run automatically)
 
 Monitor migrations in Kibana using: `tag: migration`
 
@@ -296,7 +297,8 @@ Test your new QA deployment before proceeding!
 Repeat the steps used for QA, but for staging environment:
 
 1. Provision
-2. Deploy
+2. Deploy Dependencies (Kubernetes only)
+3. Deploy
 
 Monitor migrations in **Observability → Logs** using `tag: migration`.
 
@@ -344,11 +346,12 @@ Use **Email All Users** to instruct staff to:
 
 1. Provision **Backup** server
 2. Provision **Production** server
-3. **Deploy** using the new release and countryconfig image
-4. Monitor migrations in Kibana (`tag: migration`)
-5. Do not use production until migration finishes
-6. Log in and test with your QA team
-7. Notify staff that operations can resume
+3. On Kubernetes, run **Deploy Dependencies**
+4. **Deploy** using the new release and countryconfig image
+5. Monitor migrations in Kibana (`tag: migration`)
+6. Do not use production until migration finishes
+7. Log in and test with your QA team
+8. Notify staff that operations can resume
 
 ***
 
