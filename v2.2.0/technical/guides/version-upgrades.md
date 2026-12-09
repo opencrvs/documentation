@@ -400,7 +400,7 @@ In your infrastructure repository (Step 3), run `pnpm environment:init` again. G
 
 On the first deploy of v2.2, the chart generates a new client id and a new secret for each integration. Events makes a new client for each declared integration. For most integrations, this is the simplest upgrade:
 
-1. Deploy the `opencrvs-services` chart. It makes the Secret of each integration.
+1. Deploy the `opencrvs-services` chart. It creates the Secret for each integration.
 2. Give the new credentials to the service that logs in as the integration. For MOSIP, deploy the `opencrvs-mosip` chart again. It reads the new credentials from the Secret `mosip-integration-client`. MOSIP itself does not hold the OpenCRVS credentials, so you do not send anything to MOSIP.
 3. On the Integrations page, deactivate the old client of each integration. Do not delete it (see below).
 4. For MOSIP, delete `OPENCRVS_CLIENT_ID` and `OPENCRVS_CLIENT_SECRET` from your GitHub environment. The `opencrvs-mosip` chart no longer reads them. See [MOSIP Deployment](configuration/integrations/mosip-deployment.md).

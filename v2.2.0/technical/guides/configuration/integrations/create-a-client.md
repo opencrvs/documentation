@@ -70,7 +70,7 @@ The Integrations list shows a declared client with the label "Managed by country
 
 **1. Declare the integration**
 
-Your country configuration declares its integrations on the `GET /config/integrations` route. Only core can call this route, so set `auth: 'core'` on it. See [Action triggers](../action-triggers/README.md). The reference country configuration (`packages/countryconfig-template`) routes it to `declaredIntegrationsHandler` in `src/api/integration/declared.ts`:
+Your country configuration declares its integrations on the `GET /config/integrations` route. Only core shoulbe be able to call this route, so set `auth: 'core'` on it. See [Action triggers](../action-triggers/README.md). The reference country configuration (`packages/countryconfig-template`) routes it to `declaredIntegrationsHandler` in `src/api/integration/declared.ts`:
 
 ```typescript
 // src/index.ts
@@ -87,17 +87,19 @@ server.route({
 })
 ```
 
-Add each integration to the `INTEGRATIONS` array. The array never has a secret. Read the client id of each integration from the environment. The deployment gives country config the variable `<NAME>_INTEGRATION_CLIENT_ID` for each integration (see step 2). The handler leaves out an integration that has an empty client id.
+Add each integration to the `INTEGRATIONS` array. The array never has a secret. Read the client id of each integration from the environment. The deployment gives country config the variable `<NAME>_INTEGRATION_CLIENT_ID` for each integration (see step 2). Events refuses an item whose client id is not a valid UUID, and then changes no client.
 
-The example below reads `MOSIP_INTEGRATION_CLIENT_ID`. The deployment sets this variable only when MOSIP is in the `integrations` list. So give it an empty default, and the handler leaves out MOSIP when the variable is not set:
+The example below reads `MOSIP_INTEGRATION_CLIENT_ID`. The deployment sets this variable only when MOSIP is in the `integrations` list. Make the variable a required UUID. If MOSIP is not in the list, country config does not start, and the error names the variable:
 
 ```typescript
 // src/environment.ts, in the cleanEnv(...) call
-MOSIP_INTEGRATION_CLIENT_ID: str({ default: '' }),
+MOSIP_INTEGRATION_CLIENT_ID: uuid(),
 
 // src/constants.ts
 export const MOSIP_INTEGRATION_CLIENT_ID = env.MOSIP_INTEGRATION_CLIENT_ID
 ```
+
+If some environments do not deploy the integration, use `uuid({ default: undefined })` and make `clientId` `string | undefined`. If the variable is not set, the value is `undefined`, and the handler leaves out the integration. If it is set, it must still be a valid UUID.
 
 Country config gets the id and the secret of its own client as `COUNTRY_CONFIG_CLIENT_ID` and `COUNTRY_CONFIG_CLIENT_SECRET`.
 
