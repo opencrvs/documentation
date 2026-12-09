@@ -15,6 +15,7 @@ backup:
   enabled: true
   schedule: "0 1 * * *"
   backup_server_secret: backup-server-ssh-credentials
+  backup_known_hosts_secret: backup-server-known-hosts
   backup_server_dir: /home/backup/<environment>
   host: <backup server IP address or hostname>
 ```
@@ -27,7 +28,29 @@ Push your changes to GitHub and Re-[Deploy Dependencies](../../deploy-set-up-a-s
 
 If backup server was provisioned as part of any other environments or is a third-party server, then please follow guide from helm chart, see [Backup configuration](https://github.com/opencrvs/opencrvs-core/blob/develop/charts/dependencies/README.md#backup-configuration).
 
+### Backup server known hosts
+
+Backup jobs connect only to a backup server that presents one of the SSH host keys stored in the `backup-server-known-hosts` secret. "Deploy Dependencies" workflow creates the secret on its first run, with the host from the `BACKUP_HOST` GitHub environment variable or from `backup.host`, and never changes it.
+
+Before the first backup runs, compare the fingerprints printed in the workflow log with the fingerprints of the backup server, run on the backup server:
+
+```
+ssh-keygen -lf /etc/ssh/ssh_host_ed25519_key.pub
+```
+
+To create the secret without the workflow, or when the backup server was replaced, see [Backup Server Known Hosts](https://github.com/opencrvs/opencrvs-core/blob/develop/charts/dependencies/README.md#c-backup-server-known-hosts-backup-server-known-hosts) in the helm chart guide.
+
 ### Verify backup configuration
+
+**Verify the backup server known hosts are present:**
+
+1. Connect to your cluster with `kubectl`
+2.  Run following command, the fingerprints must be the same as the fingerprints of the backup server:
+
+    ```
+    kubectl -n opencrvs-deps-<environment> get secret backup-server-known-hosts \
+      -o jsonpath='{.data.known_hosts}' | base64 -d | ssh-keygen -lf -
+    ```
 
 **Verify kubernetes jobs are present:**
 

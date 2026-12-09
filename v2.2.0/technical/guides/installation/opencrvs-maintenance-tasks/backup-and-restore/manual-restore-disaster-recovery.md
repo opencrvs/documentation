@@ -85,6 +85,7 @@ Its recommended to configure connection to cluster as described at [Add new clus
 * Make sure following kubernetes secrets exist:
   * `backup-server-ssh-credentials`
   * `backup-encryption-secret`
+  * `backup-server-known-hosts`
 *   Generate values files from helm release:
 
     ```
