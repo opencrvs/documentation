@@ -2,7 +2,7 @@
 
 OpenCRVS needs 3 changes to use the HA data stores:
 
-* The `dependencies` chart must not deploy its own data stores
+* The `dependencies` chart must have its own data stores disabled with `enabled: false`
 * The credentials of the data stores must exist as Kubernetes secrets with the names that OpenCRVS reads
 * The `opencrvs-services` chart must point to the new services.
 
