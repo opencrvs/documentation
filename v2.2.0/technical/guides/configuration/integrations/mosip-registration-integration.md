@@ -298,7 +298,9 @@ Use the integration's own credentials, `OPENCRVS_CLIENT_ID` and `OPENCRVS_CLIENT
 ```sh
 kubectl get secret mosip-integration-client -n <namespace> -o jsonpath='{.data.MOSIP_INTEGRATION_CLIENT_ID}' | base64 -d
 kubectl get secret mosip-integration-client -n <namespace> -o jsonpath='{.data.MOSIP_INTEGRATION_CLIENT_SECRET}' | base64 -d
-``` The client has the `record.read`, `record.action.accept` and `record.action.reject` scopes, which is what steps 3 and 4 need.
+```
+
+The client has the `record.read`, `record.action.accept` and `record.action.reject` scopes. Steps 3 and 4 need these scopes. Get a token with the client id and the secret:
 
 ```sh
 curl -X POST http://localhost:7070/auth/token \
