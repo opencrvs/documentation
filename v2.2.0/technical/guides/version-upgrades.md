@@ -396,14 +396,30 @@ Also make these changes yourself:
 
 In your infrastructure repository (Step 3), run `pnpm environment:init` again. Give the names of your integrations other than country config, for example `MOSIP`. The script writes them to the `integrations` list in the values of the `opencrvs-services` chart. On the first deploy, the chart makes the Secret of each integration.
 
-{% hint style="warning" %}
-**Keep the credentials of an integration that you have now.**
+##### Existing integrations get new credentials
 
-Events keeps the clients that `/trigger/system/ready` made. When country config declares the client id of such a client, events takes it over. It gives the client the declared name and scopes, and it activates the client again if it was deactivated. Events does not take over a client that a user made in the UI.
+On the first deploy of v2.2, the chart generates a new client id and a new secret for each integration. Events makes a new client for each declared integration. For most integrations, this is the simplest upgrade:
 
-If you let the chart generate new credentials, the integration gets a new client and a new secret. Give them to the integrating system. For MOSIP, deploy the `opencrvs-mosip` chart again, because it reads the new Secret itself. The old client stays active. Deactivate or delete it on the Integrations page.
+1. Deploy the `opencrvs-services` chart. It makes the Secret of each integration.
+2. Give the new credentials to the service that logs in as the integration. For MOSIP, deploy the `opencrvs-mosip` chart again. It reads the new credentials from the Secret `mosip-integration-client`. MOSIP itself does not hold the OpenCRVS credentials, so you do not send anything to MOSIP.
+3. On the Integrations page, deactivate the old client of each integration. Do not delete it (see below).
+4. For MOSIP, delete `OPENCRVS_CLIENT_ID` and `OPENCRVS_CLIENT_SECRET` from your GitHub environment. The `opencrvs-mosip` chart no longer reads them. See [MOSIP Deployment](configuration/integrations/mosip-deployment.md).
 
-To keep the old credentials, make the Secret of the integration before the first deploy of v2.2. The chart reads a Secret that exists and does not change it. The name of the Secret is the name of the integration in lower case, with `-` in place of `_`, and `-integration-client` at the end. For example, for MOSIP:
+Records that wait for MOSIP still complete after the upgrade. The new client has the same scopes, so it can confirm them.
+
+{% hint style="danger" %}
+**Deactivate the old client.** Events does not disable it, so the old client id and secret still work, with all their scopes. A deactivated client cannot get a token.
+{% endhint %}
+
+Do not delete the old client. The records that it registered or confirmed keep its client id in their history. When the client exists, the history shows its name. After you delete it, the history shows "Missing user" for its actions. Its audit log stays in the database, but the `integrations.audit` endpoint returns `404` for a client that does not exist. So you can no longer read the audit log of the client.
+
+The Integrations list shows both clients with the same name. The new client has the label "Managed by country config".
+
+##### Keep the credentials of an integration (optional)
+
+Do this only when the external system holds the OpenCRVS credentials and cannot change them easily. Events keeps the clients that `/trigger/system/ready` made. When country config declares the client id of such a client, events takes it over. It gives the client the declared name and scopes, and it activates the client again if it was deactivated. Events does not take over a client that a user made in the UI.
+
+`pnpm environment:init` does not ask for the credentials of an integration. It writes only the name of the integration. To keep the old credentials, make the Secret of the integration before the first deploy of v2.2. The chart reads a Secret that exists and does not change it. The name of the Secret is the name of the integration in lower case, with `-` in place of `_`, and `-integration-client` at the end. For example, for MOSIP:
 
 ```bash
 kubectl create secret generic mosip-integration-client -n <namespace> \
@@ -415,9 +431,6 @@ kubectl create secret generic mosip-integration-client -n <namespace> \
 * Use the secret that works now. If an administrator refreshed the secret on the Integrations page, use the new value.
 * The chart reads the Secret only when Helm runs against the cluster (`helm upgrade`). With `helm template` or `--dry-run`, it does not find the Secret.
 * If you deployed v2.2 before you made the Secret, delete the Secret that the chart generated, make yours, and deploy again. Then restart country config.
-{% endhint %}
-
-You no longer keep `OPENCRVS_CLIENT_ID` and `OPENCRVS_CLIENT_SECRET` for mosip-api in GitHub. The `opencrvs-mosip` chart reads them from the Secret `mosip-integration-client`. See [MOSIP Deployment](configuration/integrations/mosip-deployment.md).
 
 #### Only users can make integrations
 
