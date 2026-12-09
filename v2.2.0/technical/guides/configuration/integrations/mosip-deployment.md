@@ -34,8 +34,8 @@ The following environment variables must be set for the mosip-api container:
 | `NODE_ENV`                              | `production`                                       |
 | `OPENCRVS_GATEWAY_URL`                  | OpenCRVS Gateway URL                               |
 | `OPENCRVS_AUTH_URL`                     | OpenCRVS auth service URL. Used to verify OpenCRVS tokens (public key at `/.well-known`) and to authenticate as the integration's system client |
-| `OPENCRVS_CLIENT_ID`                    | Client ID of the MOSIP integration's OpenCRVS system client (see below) |
-| `OPENCRVS_CLIENT_SECRET`                | Client secret of the MOSIP integration's OpenCRVS system client |
+| `OPENCRVS_CLIENT_ID`                    | Client ID of the MOSIP integration's OpenCRVS system client. The `opencrvs-mosip` chart sets it from the Secret `mosip-integration-client` (see below) |
+| `OPENCRVS_CLIENT_SECRET`                | Client secret of the MOSIP integration's OpenCRVS system client. The `opencrvs-mosip` chart sets it from the Secret `mosip-integration-client` |
 | `SQLITE_DATABASE_PATH`                  | Path to the SQLite database that links MOSIP transaction IDs to OpenCRVS records, e.g. `/data/sqlite/mosip-api.db`. Mount a volume here |
 | `LOCALE`                                | Locale setting                                     |
 | `CLIENT_APP_URL`                        | OpenCRVS client application URL                    |
@@ -82,7 +82,17 @@ mosip-api confirms registrations in OpenCRVS as its own system client, using `OP
 * `record.read` — to read the record being confirmed
 * `record.action.reject` — if the integration should also be able to reject
 
-Register the client from your country configuration — see [Create a client](create-a-client.md#process-of-creation-via-the-country-configuration). You can pre-share the same `OPENCRVS_CLIENT_ID` / `OPENCRVS_CLIENT_SECRET` pair through the `credentials` field so mosip-api can authenticate immediately.
+Declare the client in your country configuration. See [Create a client](create-a-client.md#process-of-creation-via-the-country-configuration). From OpenCRVS **2.2**, the deployment makes the credentials:
+
+1. Add MOSIP to the `integrations` list in the values of the `opencrvs-services` chart. `pnpm environment:init` does this when you give MOSIP as an integration name. The chart makes the Secret `mosip-integration-client` with the keys `MOSIP_INTEGRATION_CLIENT_ID` and `MOSIP_INTEGRATION_CLIENT_SECRET`.
+2. In your country configuration, declare the MOSIP integration in `GET /config/integrations` with the client id from `MOSIP_INTEGRATION_CLIENT_ID`.
+3. The `opencrvs-mosip` chart reads the Secret `mosip-integration-client` and gives its keys to mosip-api as `OPENCRVS_CLIENT_ID` and `OPENCRVS_CLIENT_SECRET`.
+
+So you do not set `OPENCRVS_CLIENT_ID` or `OPENCRVS_CLIENT_SECRET` yourself, and you do not keep them in GitHub.
+
+{% hint style="warning" %}
+The `opencrvs-mosip` chart always reads the Secret `mosip-integration-client`. Deploy it in the same namespace as the `opencrvs-services` chart. Deploy `opencrvs-services` first, with MOSIP in its `integrations` list. If the Secret does not exist, mosip-api does not start, and Kubernetes shows `CreateContainerConfigError`.
+{% endhint %}
 
 On startup mosip-api checks the client. It exits with code 1 if the client is missing `record.action.accept` or `record.read`. If the client cannot authenticate at all, it exits in production; in other environments it logs a warning and retries every 3 seconds, so wrong credentials show up as a service that never becomes ready rather than a crash.
 
@@ -137,7 +147,6 @@ You will need to manually add the environment variables used for the MOSIP and e
 | `IDA_AUTH_DOMAIN_URI`          | ID Auth SDK domain URI                                         |
 | `IDA_AUTH_URL`                 | ID Auth SDK API URL                                            |
 | `OIDP_CLIENT_PRIVATE_KEY_PATH` | Path to eSignet `esignet-jwk.txt`                              |
-| `OPENCRVS_CLIENT_SECRET`       | Client secret of the MOSIP integration's OpenCRVS system client |
 | `OPENID_PROVIDER_CLAIMS`       | Comma separated list of available eSignet claims               |
 | `PARTNER_APIKEY`               | MOSIP partner API key                                          |
 | `PARTNER_ID`                   | MOSIP partner ID                                               |
@@ -166,4 +175,3 @@ You will need to manually add the environment variables used for the MOSIP and e
 | `MOSIP_WEBSUB_HUB_URL`                  | URL to subscribe to MOSIP WebSub                                            |
 | `MOSIP_WEBSUB_SECRET`                   | `hub.secret` value for MOSIP WebSub. Required; must match the subscription  |
 | `MOSIP_WEBSUB_TOPIC`                    | `hub.topic` value for MOSIP WebSub                                          |
-| `OPENCRVS_CLIENT_ID`                    | Client ID of the MOSIP integration's OpenCRVS system client                 |

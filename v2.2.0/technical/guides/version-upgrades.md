@@ -379,6 +379,50 @@ The upgrade lists each change that it could not make, with the file and the line
 * Tests that call these routes must sign their requests with `createTestCoreKey()` from `@opencrvs/toolkit/request-signing`.
 * Start your country config and run `npx @opencrvs/toolkit verify-endpoints`. The `/config/*` endpoints must reject a request that core did not sign.
 
+#### Country config declares its integrations in `GET /config/integrations`
+
+Events no longer calls `/trigger/system/ready`, and the integration creator token is removed. Country config declares its integrations in `GET /config/integrations`, without secrets. The deployment makes the client id and the secret of each integration. See [Create a client](configuration/integrations/create-a-client.md#process-of-creation-via-the-country-configuration).
+
+`npx @opencrvs/toolkit@2.2 upgrade` (Step 2) copies `src/api/integration/declared.ts` from the template, or adds the "Country config" integration to it. Then it lists these changes for you to make by hand in `src/index.ts`:
+
+* Add the `GET /config/integrations` route with `declaredIntegrationsHandler`, as in the template.
+* Remove the `/trigger/system/ready` route. Move each integration that it made to `INTEGRATIONS`, without a secret.
+
+Also make these changes yourself:
+
+* Read the client id of each integration from `<NAME>_INTEGRATION_CLIENT_ID`, with an empty default. See step 1 in [Create a client](configuration/integrations/create-a-client.md#process-of-creation-via-the-country-configuration).
+* Delete `src/api/integration/handler.ts`, which has the old `systemReadyHandler`. The upgrade does not delete it.
+* Remove `EVENTS_URL` from `src/environment.ts` and `src/constants.ts` if nothing else uses it.
+
+In your infrastructure repository (Step 3), run `pnpm environment:init` again. Give the names of your integrations other than country config, for example `MOSIP`. The script writes them to the `integrations` list in the values of the `opencrvs-services` chart. On the first deploy, the chart makes the Secret of each integration.
+
+{% hint style="warning" %}
+**Keep the credentials of an integration that you have now.**
+
+Events keeps the clients that `/trigger/system/ready` made. When country config declares the client id of such a client, events takes it over. It gives the client the declared name and scopes, and it activates the client again if it was deactivated. Events does not take over a client that a user made in the UI.
+
+If you let the chart generate new credentials, the integration gets a new client and a new secret. Give them to the integrating system. For MOSIP, deploy the `opencrvs-mosip` chart again, because it reads the new Secret itself. The old client stays active. Deactivate or delete it on the Integrations page.
+
+To keep the old credentials, make the Secret of the integration before the first deploy of v2.2. The chart reads a Secret that exists and does not change it. The name of the Secret is the name of the integration in lower case, with `-` in place of `_`, and `-integration-client` at the end. For example, for MOSIP:
+
+```bash
+kubectl create secret generic mosip-integration-client -n <namespace> \
+  --from-literal=MOSIP_INTEGRATION_CLIENT_ID=<client id> \
+  --from-literal=MOSIP_INTEGRATION_CLIENT_SECRET=<client secret>
+```
+
+* Make the Secret in the namespace of the `opencrvs-services` release, with the key names exactly as shown.
+* Use the secret that works now. If an administrator refreshed the secret on the Integrations page, use the new value.
+* The chart reads the Secret only when Helm runs against the cluster (`helm upgrade`). With `helm template` or `--dry-run`, it does not find the Secret.
+* If you deployed v2.2 before you made the Secret, delete the Secret that the chart generated, make yours, and deploy again. Then restart country config.
+{% endhint %}
+
+You no longer keep `OPENCRVS_CLIENT_ID` and `OPENCRVS_CLIENT_SECRET` for mosip-api in GitHub. The `opencrvs-mosip` chart reads them from the Secret `mosip-integration-client`. See [MOSIP Deployment](configuration/integrations/mosip-deployment.md).
+
+#### Only users can make integrations
+
+`integrations.create` (`POST /integrations`) now rejects a system client with `403 FORBIDDEN`, even when the client has the `integration.create` scope. A National System Administrator makes integrations on the Integrations page, as before. If a system client of yours calls this endpoint, declare its integrations in `GET /config/integrations` instead.
+
 #### The `incomplete` flag is removed
 
 `InherentFlags.INCOMPLETE` no longer compiles, and the string `'incomplete'` (e.g. `record.read[flags=incomplete]`) matches nothing. Use the `NOTIFIED` status instead (`status` in workqueues and scope options, `event.status` in conditionals). An archived notification no longer matches, since its status is `ARCHIVED`.

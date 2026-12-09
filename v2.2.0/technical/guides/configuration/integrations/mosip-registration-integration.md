@@ -293,7 +293,12 @@ Rows much older than a normal MOSIP round trip are the stuck ones. Take the `id`
 
 **2. Get a token for the integration**
 
-Use the integration's own credentials, `OPENCRVS_CLIENT_ID` and `OPENCRVS_CLIENT_SECRET`. These are the values `mosip-api` is configured with, and a National System Admin can read them from the OpenCRVS **Integrations** page. The client has the `record.read`, `record.action.accept` and `record.action.reject` scopes, which is what steps 3 and 4 need.
+Use the integration's own credentials, `OPENCRVS_CLIENT_ID` and `OPENCRVS_CLIENT_SECRET`. mosip-api has these values. The deployment keeps them in the Kubernetes Secret `mosip-integration-client`, with the keys `MOSIP_INTEGRATION_CLIENT_ID` and `MOSIP_INTEGRATION_CLIENT_SECRET`. The **Integrations** page does not show the secret. To read the values:
+
+```sh
+kubectl get secret mosip-integration-client -n <namespace> -o jsonpath='{.data.MOSIP_INTEGRATION_CLIENT_ID}' | base64 -d
+kubectl get secret mosip-integration-client -n <namespace> -o jsonpath='{.data.MOSIP_INTEGRATION_CLIENT_SECRET}' | base64 -d
+``` The client has the `record.read`, `record.action.accept` and `record.action.reject` scopes, which is what steps 3 and 4 need.
 
 ```sh
 curl -X POST http://localhost:7070/auth/token \

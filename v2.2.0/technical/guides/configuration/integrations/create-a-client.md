@@ -6,7 +6,7 @@ In order to interoperate with OpenCRVS' via APIs, you must create a system clien
 
 You can create a system client to perform record search & event notifications from a health system via the National System Administrator UI.
 
-From 2.0.1 you can also create clients with whatever scopes you wish from your country configuration, without going through the UI. See [Process of creation via the country configuration](#process-of-creation-via-the-country-configuration) below.
+You can also declare clients with the scopes that they need in your country configuration, without the UI. See [Process of creation via the country configuration](#process-of-creation-via-the-country-configuration) below.
 
 The option to create clients for managing Locations, Importing Legacy Records or integrating with Citizen Portals via the UI has been deprecated for security reasons in 2.0, as these clients are extremely powerful.
 
@@ -25,6 +25,10 @@ You will see a modal overlay where you can select the type of client you wish to
 **The type of client you create is important and can only perform API requests associated with the business functionality relevant to that type.** A Record Search client is not authorized to perform an Event Notification for example.
 
 You must give each client a unique name.
+
+{% hint style="info" %}
+From OpenCRVS **2.2**, only a user can make a client. The page calls `integrations.create` (`POST /integrations`) on the events service with the token of the National System Administrator. A system client gets `403 FORBIDDEN`, even when it has the `integration.create` scope.
+{% endhint %}
 
 When you click "Create", you will be shown the authentication details for the client along with a SHA Secret used to sign, encrypt, decrypt and verify the authenticity of payloads.
 
@@ -55,111 +59,94 @@ All client behaviour is audited and is ultimately the personal responsibility of
 #### Process of creation via the country configuration
 
 {% hint style="info" %}
-Available from OpenCRVS **2.0.1**. The same capability exists in the 1.9 line from **1.9.16**, where the country configuration registers integrations through the user management service instead of the events service. See the v1.9 documentation for that version.
+Available in this form from OpenCRVS **2.2**. From 2.0.1 to 2.1, the country configuration made its clients in the system ready trigger: `/triggers/system/ready` in 2.0 and `/trigger/system/ready` in 2.1. See the v2.1 documentation for that version. To upgrade, see [Version upgrades](../../version-upgrades.md).
 {% endhint %}
 
-A client created in the UI is limited to the permissions that come with its type. When an integration needs a different set — a national ID system that registers birth and death records on its own authority, for example — declare it in your country configuration instead.
+A client that you make in the UI gets only the permissions of its type. Some integrations need a different set of permissions. For example, a national ID system can register birth and death records with its own authority. Declare such an integration in your country configuration.
 
-The reason to give an integration its own client, rather than letting it reuse the access token of whichever user triggered the call, is the audit trail. A client that authenticates as itself is recorded as itself in a record's history. One that borrows a registrar's token is indistinguishable from that registrar afterwards.
+Give each integration its own client. Do not let it use the access token of the user who started the call. The reason is the audit trail. When a client authenticates as itself, the history of a record shows the actions of that client under its own name. If the integration uses the token of a registrar, you cannot see the difference between the integration and the registrar.
 
-Clients registered this way appear in the Integrations list alongside the ones created in the UI, where a National System Administrator can reveal their keys, deactivate them or delete them.
+The Integrations list shows a declared client with the label "Managed by country config". A National System Administrator can see its client id and its SHA secret with **Reveal keys**. They cannot refresh its secret, deactivate it, activate it or delete it. To change a declared client, change your country configuration or your deployment.
 
-**1. Implement the system ready trigger**
+**1. Declare the integration**
 
-Your country configuration exposes a `GET /trigger/system/ready` endpoint. The reference country configuration routes it to `systemReadyHandler` in `src/api/integration/handler.ts`, which registers every integration listed in its `INTEGRATIONS` array. The list ships empty, so an unmodified country configuration registers nothing and answers `200`. If your country configuration answers `404` or `501`, OpenCRVS reads it as "this country has no integrations to register":
+Your country configuration declares its integrations on the `GET /config/integrations` route. Only core can call this route, so set `auth: 'core'` on it. See [Action triggers](../action-triggers/README.md). The reference country configuration (`packages/countryconfig-template`) routes it to `declaredIntegrationsHandler` in `src/api/integration/declared.ts`:
 
 ```typescript
 // src/index.ts
 server.route({
   method: 'GET',
-  path: '/trigger/system/ready',
-  handler: systemReadyHandler,
+  path: '/config/integrations',
+  handler: declaredIntegrationsHandler,
   options: {
+    auth: 'core',
     tags: ['api', 'integration'],
     description:
-      'Called by events on startup. Registers integrations in the events service using the provided bootstrap token.'
+      'Returns the integrations that this country configuration declares. Events makes a system client for each one.'
   }
 })
 ```
 
-{% hint style="info" %}
-Before OpenCRVS 2.1 this route was `/triggers/system/ready`. `npx @opencrvs/toolkit upgrade` renames it for you.
-{% endhint %}
+Add each integration to the `INTEGRATIONS` array. The array never has a secret. Read the client id of each integration from the environment. The deployment gives country config the variable `<NAME>_INTEGRATION_CLIENT_ID` for each integration (see step 2). The handler leaves out an integration that has an empty client id.
 
-OpenCRVS calls this endpoint during provisioning and passes a bearer token that already carries the `integration.create` scope. Your handler should forward that token rather than authenticating again.
-
-**2. Register each integration**
-
-Add each integration to `INTEGRATIONS`. The handler posts each one to `POST /integrations` on the events service, and skips any name that is already registered, so restarts never overwrite a secret a National System Administrator has rotated. Unless you pre-share credentials (see below), nothing needs to be stored in your country configuration — the credentials are generated by OpenCRVS and returned in the response. A simplified version of the handler:
+The example below reads `MOSIP_INTEGRATION_CLIENT_ID`. The deployment sets this variable only when MOSIP is in the `integrations` list. So give it an empty default, and the handler leaves out MOSIP when the variable is not set:
 
 ```typescript
-// src/api/integration/handler.ts
-import * as Hapi from '@hapi/hapi'
-import fetch from 'node-fetch'
-import { logger } from '@countryconfig/logger'
-import { EVENTS_URL } from '@countryconfig/constants'
-import { encodeScope, Scope } from '@opencrvs/toolkit/scopes'
+// src/environment.ts, in the cleanEnv(...) call
+MOSIP_INTEGRATION_CLIENT_ID: str({ default: '' }),
 
-const INTEGRATIONS: { name: string; scopes: Scope[] }[] = [
+// src/constants.ts
+export const MOSIP_INTEGRATION_CLIENT_ID = env.MOSIP_INTEGRATION_CLIENT_ID
+```
+
+Country config gets the id and the secret of its own client as `COUNTRY_CONFIG_CLIENT_ID` and `COUNTRY_CONFIG_CLIENT_SECRET`.
+
+```typescript
+// src/api/integration/declared.ts
+import { encodeScope, Scope } from '@opencrvs/toolkit/scopes'
+import {
+  COUNTRY_CONFIG_CLIENT_ID,
+  MOSIP_INTEGRATION_CLIENT_ID
+} from '@countryconfig/constants'
+
+interface IntegrationConfig {
+  name: string
+  scopes: Scope[]
+  clientId: string
+}
+
+export const INTEGRATIONS: IntegrationConfig[] = [
+  // The client of country config itself, for its calls to core
+  {
+    name: 'Country config',
+    scopes: [{ type: 'organisation.read-locations' }],
+    clientId: COUNTRY_CONFIG_CLIENT_ID
+  },
   {
     name: 'MOSIP',
     scopes: [
       { type: 'record.action.accept', options: { event: ['birth', 'death'] } },
       { type: 'record.action.reject', options: { event: ['birth', 'death'] } },
       { type: 'record.read', options: { event: ['birth', 'death'] } }
-    ]
+    ],
+    clientId: MOSIP_INTEGRATION_CLIENT_ID
   }
 ]
 
-export async function systemReadyHandler(
-  request: Hapi.Request,
-  h: Hapi.ResponseToolkit
-) {
-  for (const integration of INTEGRATIONS) {
-    const res = await fetch(new URL('/integrations', EVENTS_URL).toString(), {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-        Authorization: request.headers.authorization
-      },
-      body: JSON.stringify({
-        name: integration.name,
-        scopes: integration.scopes.map(encodeScope)
-      })
-    })
-
-    if (!res.ok) {
-      logger.warn(
-        `Registering "${integration.name}" failed: ${res.status} ${await res.text()}`
-      )
-    }
-  }
-
-  return h.response().code(200)
+export function declaredIntegrationsHandler() {
+  return INTEGRATIONS.flatMap(({ name, scopes, clientId }) =>
+    clientId ? [{ name, clientId, scopes: scopes.map(encodeScope) }] : []
+  )
 }
 ```
 
-`EVENTS_URL` must point at the events service on the internal network (`http://events:5555/` in the default deployment). From OpenCRVS 2.1 it is required: it has no production default, so the country configuration service does not start without it, whether or not any integrations are configured.
+The route returns a list. Each item has this shape:
 
-**Request payload**
-
-| Parameter | Type       | Description                                                     |
-| --------- | ---------- | --------------------------------------------------------------- |
-| `name`        | string                                      | A unique name for the client, shown in the Integrations list                                                                                                                          |
-| `scopes`      | string\[]                                   | At least one encoded scope string (see below)                                                                                                                                         |
-| `credentials` | `{ clientId: UUID, clientSecret: string }`  | Optional. Pre-shared credentials the integrating system already holds, so it can authenticate immediately without a **Reveal keys** step. Both must be given. Returns `409 CONFLICT` if the client id is taken. |
-
-**Response**
-
-```json
-{
-    "clientId": "2fd153ab-86c8-45fb-990d-721140e46061",
-    "clientSecret": "8636abe2-affb-4238-8bff-200ed3652d1e",
-    "shaSecret": "b0d5e0a1-1f57-4f2e-9c9e-0c7d1a3f2b44"
-}
-```
-
-The `clientSecret` is returned only in this response and is not retrievable afterwards. Either hand it to the integrating system from your handler, or discard it and have a National System Administrator use **Reveal keys** → **Refresh secret** on the Integrations page to issue a new one.
+| Parameter  | Type      | Description                                                  |
+| ---------- | --------- | ------------------------------------------------------------ |
+| `name`     | string    | The name of the client. The Integrations list shows it       |
+| `clientId` | UUID      | The client id. Events finds the system client by this id     |
+| `scopes`   | string\[] | Encoded scopes (see below)                                   |
 
 **Scopes**
 
@@ -190,7 +177,7 @@ The available record scope types are:
 | `record.action.accept`          | Accept a pending action after the country configuration returned `202`          |
 | `record.action.reject`          | Reject a pending action after the country configuration returned `202`          |
 
-`record.action.accept` and `record.action.reject` are how an integration confirms an asynchronous action — for example, MOSIP accepting a registration once the national ID has been issued. The scope of the action itself (such as `record.register`) does not allow confirming it, so a client that only confirms needs `record.action.accept` (and `record.action.reject` if it rejects) plus `record.read`, not `record.register`. These clients can only be registered from the country configuration as described here — the Integrations page cannot create them. See [Action confirmation](../action-triggers/action-confirmation.md).
+`record.action.accept` and `record.action.reject` are how an integration confirms an asynchronous action — for example, MOSIP accepting a registration once the national ID has been issued. The scope of the action itself (such as `record.register`) does not allow confirming it, so a client that only confirms needs `record.action.accept` (and `record.action.reject` if it rejects) plus `record.read`, not `record.register`. You can declare these clients only in the country configuration, as this section shows. The Integrations page cannot create them. See [Action confirmation](../action-triggers/action-confirmation.md).
 
 {% hint style="danger" %}
 Never grant `record.action.accept` or `record.action.reject` to a user role. A caller that can both request an action and confirm it does not need the country configuration to register a record. OpenCRVS does not enforce this — grant these scopes only to integrations.
@@ -200,35 +187,47 @@ Never grant `record.action.accept` or `record.action.reject` to a user role. A c
 Grant only the scopes the integration genuinely needs. A client that can register records is as powerful as a registrar, and the caution above about client behaviour being the responsibility of the National System Administrator applies here too.
 {% endhint %}
 
-**3. Authenticate as the integration**
+**2. Give the integration its credentials**
 
-Nothing special: the integration exchanges its client id and secret for an access token exactly like a client created in the UI. See [Authenticate a client](authenticate-a-client.md).
+The deployment makes the client id and the secret of each integration. Country config does not get the secret of an integration. Only the service that logs in as the integration gets it.
 
-***
+In the values of the `opencrvs-services` chart, add each integration to the `integrations` list. The name can have only capital letters, digits and underscores. `pnpm environment:init` in your infrastructure repository asks for these names and writes the list for you. See [Create a GitHub environment](../../installation/deploy-set-up-a-server-hosted-environment/create-a-github-environment/README.md).
 
-#### Declaring integrations with `GET /config/integrations`
+```yaml
+integrations:
+  - name: MOSIP
+    secretName: mosip-integration-client
+    clientId: ''      # generated when empty
+    clientSecret: ''  # generated when empty
+```
 
-{% hint style="info" %}
-Available from OpenCRVS **2.2**.
+For each integration, the chart makes a Kubernetes Secret with the name `secretName`. The Secret has the keys `<NAME>_INTEGRATION_CLIENT_ID` and `<NAME>_INTEGRATION_CLIENT_SECRET`. If `clientId` or `clientSecret` is empty, the chart generates the value. The client of country config is always there. By default, its Secret is `countryconfig-integration-client` and its keys start with `COUNTRYCONFIG_`. Do not add `COUNTRYCONFIG` to `integrations`.
+
+{% hint style="warning" %}
+On a later deploy, the chart reads the Secret that exists and does not change it. A change to `clientId` or `clientSecret` in the values has no effect after the first deploy. To replace a secret, delete its Secret and deploy again. If `clientId` is empty in the values, the chart also generates a new client id. To keep the client id, set `clientId` in the values before you deploy again. Then restart country config and the service that logs in as the integration. Country config reads `<NAME>_INTEGRATION_CLIENT_ID` only when it starts, and the deploy does not restart it.
 {% endhint %}
 
-Your country configuration can declare integrations on a `GET /config/integrations` route. The events service reads this route every 60 seconds, and makes or updates one system client for each declared integration. A change in the route takes effect without a restart of events.
+On each deploy, the chart also writes the SHA-256 hash (in hex) of each secret to the Secret `integration-secret-hashes`. Events mounts this Secret as a folder and reads the file at `INTEGRATION_SECRET_HASHES_PATH`. The file maps each client id to the hash of its secret. Kubernetes updates the file when the Secret changes, so events uses a new hash without a restart.
 
-The route returns a list. Each item has this shape:
+The service that logs in as the integration reads the client id and the secret from the Secret of the integration. For example, the `opencrvs-mosip` chart gives mosip-api the keys of `mosip-integration-client` as `OPENCRVS_CLIENT_ID` and `OPENCRVS_CLIENT_SECRET`. See [MOSIP Deployment](mosip-deployment.md).
 
-| Parameter  | Type      | Description                                           |
-| ---------- | --------- | ----------------------------------------------------- |
-| `name`     | string    | A name for the client. It is shown in the Integrations list |
-| `clientId` | UUID      | The client id. Events finds the system client by this id |
-| `scopes`   | string\[] | Encoded scopes (see above). Events refuses an invalid scope |
+**3. Events makes the system client**
 
-The route never returns a secret. The deployment gives the secret to the integrating system. It gives only the SHA-256 hash of the secret (in hex) to events. Events reads the hashes from the JSON file at `INTEGRATION_SECRET_HASHES_PATH`. The file maps each client id to its hash. If the variable is not set, or the file does not exist, events makes no declared integration and logs a warning.
+Events reads `GET /config/integrations` when it starts, and then 60 seconds after each read ends. For each declared integration that has a hash in the hash file, events makes or updates a system client. So a change takes effect without a restart of events.
 
-The reference country configuration (`packages/countryconfig-template`) declares each entry of its `INTEGRATIONS` array that has a `clientId`.
+* If the hash file does not have the hash of a declared integration, events does not make or update its client. Events logs an error.
+* If the country configuration no longer declares an integration, or the hash file no longer has its hash, events disables its client. Events does not delete the client, because the audit log refers to it.
+* If `INTEGRATION_SECRET_HASHES_PATH` is not set, or the file does not exist, events makes no declared client and disables none. Events logs a warning.
+* If one item in the list is not valid, events changes no client. Events logs an error.
+* If the hash file is not valid JSON, or a hash in it is not valid, events changes no client. Events logs an error.
+* If the country configuration has no `GET /config/integrations` route (`404`), events changes no client.
+* If a client that a user made in the UI has the same client id, events does not change that client. Events logs an error.
 
-Events takes over a client that `/trigger/system/ready` made with the same client id. If the hash file no longer has the hash of a declared integration, events disables the client.
+An environment that you upgrade from 2.1 has the clients that `/trigger/system/ready` made. When the country configuration declares the client id of such a client, events takes it over. See [Version upgrades](../../version-upgrades.md).
 
-In the Integrations list, the National System Administrator cannot change a declared client. The list marks it "Managed by country config".
+**4. Authenticate as the integration**
+
+The integration exchanges its client id and secret for an access token, the same as a client that you make in the UI. See [Authenticate a client](authenticate-a-client.md).
 
 ***
 
@@ -264,8 +263,3 @@ The log shows only what the client itself did. Who created, deactivated or re-ke
 {% hint style="info" %}
 The endpoint is closed to system clients entirely — an integration cannot read any audit log, including its own. Assign `integration.audit.read` to a user role in your country configuration's `roles.ts` before using it.
 {% endhint %}
-
-
-**3. Authenticate as the integration**
-
-Nothing special: the integration exchanges its client id and secret for an access token exactly like a client created in the UI. See [Authenticate a client](authenticate-a-client.md).
