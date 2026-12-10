@@ -58,16 +58,6 @@ If you use `differential` for RustFS, encrypt the disk of the backup server and 
 PostgreSQL backups are encrypted for both types: `dump` with the backup encryption key, and `differential` through the encryption of the `pgBackRest` repository (`aes-256-cbc`).
 {% endhint %}
 
-The backup mode that you select in the `pnpm environment:init` script (`BACKUP_ENVIRONMENT_MODE`) applies to PostgreSQL and RustFS together. To use `differential` for PostgreSQL and keep RustFS on `dump`, add the following to `environments/<env>/dependencies/values.override.yaml` of the environment that backs up, and of the environment that restores from it:
-
-```yml
-rustfs:
-  backup:
-    type: dump
-  restore:
-    type: dump
-```
-
 Please check helm chart documentation and `values.yaml` for more information about available configuration options. Backup schedule and backup types.
 
 ### Backup and restore configuration

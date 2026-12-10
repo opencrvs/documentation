@@ -58,16 +58,6 @@ If you use `differential` for MinIO, encrypt the disk of the backup server and r
 PostgreSQL backups are encrypted for both types: `dump` with the backup encryption key, and `differential` through the encryption of the `pgBackRest` repository (`aes-256-cbc`).
 {% endhint %}
 
-The backup mode that you select in the `pnpm environment:init` script (`BACKUP_ENVIRONMENT_MODE`) applies to PostgreSQL and MinIO together. To use `differential` for PostgreSQL and keep MinIO on `dump`, add the following to `environments/<env>/dependencies/values.override.yaml` of the environment that backs up, and of the environment that restores from it:
-
-```yml
-minio:
-  backup:
-    type: dump
-  restore:
-    type: dump
-```
-
 Please check helm chart documentation and `values.yaml` for more information about available configuration options. Backup schedule and backup types.
 
 ### Backup and restore configuration
