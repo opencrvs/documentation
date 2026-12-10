@@ -289,6 +289,14 @@ At this point smtp server should be configured. If you are using third-party ema
 
 <figure><img src="../../../../../.gitbook/assets/image (8) (1).png" alt=""><figcaption><p>Email configuration</p></figcaption></figure>
 
+#### Integrations
+
+The script asks for the names of the integrations that your country configuration declares in `GET /config/integrations`, other than country config. Write the names with commas between them, for example `MOSIP,DHIS2`. Use only capital letters, digits and underscores. Leave the answer empty if you have no other integrations.
+
+The script writes the names to the `integrations` list in the values of the `opencrvs-services` chart. The script does not make a GitHub secret for an integration. On deploy, the chart makes a Kubernetes Secret for country config and for each integration, with a generated client id and secret. See [Create a client](../../../configuration/integrations/create-a-client.md#process-of-creation-via-the-country-configuration).
+
+To change the list later, run the script again. A list in `values.override.yaml` replaces the list that the script writes.
+
 #### Review step
 
 Once all questions are answered, the script will generate strong database passwords for all the database technologies used in OpenCRVS. It will display all the secrets that the script will create and ask you if you want to continue to create the environment on Github.
