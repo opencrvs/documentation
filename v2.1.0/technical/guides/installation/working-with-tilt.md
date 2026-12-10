@@ -14,7 +14,7 @@ Tilt builds two images from your country configuration, `opencrvs/ocrvs-countryc
 | `opencrvs-deps-dev` | Dependencies: Elasticsearch, MinIO, Redis and PostgreSQL     |
 | `opencrvs-dev`      | OpenCRVS Core services and your country configuration        |
 
-OpenCRVS Core services use the official published Docker images for the configured release, only your country configuration is built locally.
+OpenCRVS Core services use the official published Docker images for the configured release; only your country configuration is built locally.
 
 ### The Tilt UI
 
@@ -44,7 +44,7 @@ Watch the `countryconfig` logs in the Tilt UI to check that your changes were ap
 
 ### Data persistence
 
-By default, the dependencies store their data in the `/data` folder inside the virtual machine (VM) of your Kubernetes engine.
+By default, the dependencies store their data in the `/data` folder inside the virtual machine (VM) of your Kubernetes engine. While working with the OpenCRVS Core repository or worktrees, you may need to store data locally on your computer.
 
 To store the data in a folder on your computer, set `host_data_path` in `tilt/helm/dependencies/values.yaml` (see [Override Helm values](#override-helm-values)). Use absolute paths. For example, for the macOS user `alise` on OrbStack:
 
@@ -88,10 +88,13 @@ The local environment runs in non-secure mode: there is no authentication on Red
 
 * MinIO: `minioadmin` / `minioadmin`
 * PostgreSQL: `postgres` / `postgres`
-* Metabase: Set `dashboards.enabled: true` to enable it. Credentials: user@opencrvs.org / m3tabase
+* Metabase is off by default; turn it on with `dashboards.enabled: true` in `tilt/helm/opencrvs-services/values.yaml`. Credentials: user@opencrvs.org / m3tabase
+* Monitoring (Kibana) is not available as part of the local installation.
 
-Monitoring (Kibana) and dashboards (Metabase) are not deployed locally.
-
+{% hint style="info" %}
+Tilt port forwarding works only after you upgrade to v2.1.5:
+`npx @opencrvs/toolkit upgrade`
+{% endhint %}
 
 While `tilt up` runs, Tilt forwards the ports of the dependencies to your computer. You can connect to them, for example with a database client:
 
@@ -160,8 +163,8 @@ To stop or remove the cluster itself, see [Stop or remove the cluster](prerequis
 | Problem | Solution |
 | ------- | -------- |
 | `elasticsearch` or other services keep restarting | The cluster does not have enough resources. Give it at least 8 CPUs and 12 GB of memory, see [Prerequisites](prerequisites.md). |
-| [http://opencrvs.localhost](http://opencrvs.localhost) does not open | Check that all `1.OpenCRVS` resources are green and that nothing else uses port 80 on your computer. Check traefik pod health and service node port. |
-| `opencrvs.localhost` or a subdomain does not resolve | Google Chrome resolves `*.localhost` names to your computer by itself. Other browsers and tools use your system's DNS, and some setups, such as corporate DNS, a VPN or WSL, do not resolve these names. Use Chrome, or add the names to your hosts file, see below. |
+| [http://opencrvs.localhost](http://opencrvs.localhost) does not open | Check that all `1.OpenCRVS` resources are green and that nothing else uses port 80 on your computer. Check the Traefik pod health and the service node port. |
+| `opencrvs.localhost` or a subdomain does not resolve | Google Chrome resolves `*.localhost` names to your computer by itself. Other browsers and tools use your system's DNS, and some setups, such as corporate DNS, a VPN or WSL, do not resolve these names. Use Chrome, or add the names to your hosts file; see below. |
 | The Tilt UI does not open, or `tilt up` reports that port 10350 is in use | Another program, or another `tilt up`, uses port 10350. Stop it and run `tilt up` again. |
 | `Something went wrong while cloning infrastructure repository!` | Tilt could not download the Helm charts. Check your internet connection and that `OPENCRVS_CORE_REF` exists, delete `.opencrvs-core-charts`, then run `tilt up` again. |
 | `No pnpm-lock.yaml or yarn.lock found` | Run `tilt up` in your country configuration directory, which contains the lockfile. |
@@ -169,7 +172,7 @@ To stop or remove the cluster itself, see [Stop or remove the cluster](prerequis
 
 #### Add OpenCRVS names to your hosts file
 
-If `opencrvs.localhost` does not resolve, add this line to `/etc/hosts` (macOS, Ubuntu and WSL) or `C:\Windows\System32\drivers\etc\hosts` (Windows, edit as administrator):
+If `opencrvs.localhost` does not resolve, add this line to `/etc/hosts` (macOS, Ubuntu and WSL) or `C:\Windows\System32\drivers\etc\hosts` (Windows; edit as administrator):
 
 ```
 127.0.0.1 opencrvs.localhost register.opencrvs.localhost login.opencrvs.localhost gateway.opencrvs.localhost countryconfig.opencrvs.localhost minio.opencrvs.localhost minio-console.opencrvs.localhost
