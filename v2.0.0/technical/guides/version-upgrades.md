@@ -18,6 +18,8 @@ layout:
     visible: true
   actions:
     visible: true
+  anchors:
+    visible: true
 ---
 
 # Version upgrades
@@ -257,6 +259,7 @@ cd <path>/opencrvs-<your-country>
 ## IF on kubernetes
 cd <path>/opencrvs-<your-country>-infrastructure
 
+yarn environment:upgrade
 yarn environment:init
 ```
 
