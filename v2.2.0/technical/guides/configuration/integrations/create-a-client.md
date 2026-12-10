@@ -70,7 +70,7 @@ The Integrations list shows a declared client with the label "Managed by country
 
 **1. Declare the integration**
 
-Your country configuration declares its integrations on the `GET /config/integrations` route. Only core shoulbe be able to call this route, so set `auth: 'core'` on it. See [Action triggers](../action-triggers/README.md). The reference country configuration (`packages/countryconfig-template`) routes it to `declaredIntegrationsHandler` in `src/api/integration/declared.ts`:
+Your country configuration declares its integrations on the `GET /config/integrations` route. Only core must be able to call this route. To make sure of this, set `auth: 'core'` on it. See [Action triggers](../action-triggers/README.md). The reference country configuration (`packages/countryconfig-template`) routes it to `declaredIntegrationsHandler` in `src/api/integration/declared.ts`:
 
 ```typescript
 // src/index.ts
