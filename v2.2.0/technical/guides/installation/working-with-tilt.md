@@ -42,6 +42,29 @@ Tilt watches your country configuration directory:
 
 Watch the `countryconfig` logs in the Tilt UI to check that your changes were applied.
 
+### Data persistence
+
+By default, the dependencies store their data in the `/data` folder inside the virtual machine (VM) of your Kubernetes engine.
+
+To store the data in a folder on your computer, set `host_data_path` in `tilt/helm/dependencies/values.yaml` (see [Override Helm values](#override-helm-values)). Use absolute paths. For example, for the macOS user `alise` on OrbStack:
+
+```yaml
+postgres:
+  host_data_path: /Users/alise/opencrvs-data/postgres
+elasticsearch:
+  host_data_path: /Users/alise/opencrvs-data/elasticsearch
+rustfs:
+  host_data_path: /Users/alise/opencrvs-data/rustfs
+```
+
+The engine must share the folder with its VM:
+
+* **OrbStack** shares your home folder at the same path. You need no other step.
+* **Minikube** does not share your folders. Add `--mount --mount-string "$HOME/opencrvs-data:/mnt/opencrvs-data"` to the `minikube start` command in [Prerequisites](prerequisites.md), and use `/mnt/opencrvs-data/postgres` (and so on) in `host_data_path`. Do not mount the folder at `/data`: Minikube mounts its own folder there and hides yours.
+* **Docker Desktop**: see its documentation.
+
+The new folders are empty. Run `clean-&-seed` to run the migrations and seed the data again.
+
 ### Seed and reset data
 
 A new environment has no data. The tasks in `2.Data-tasks` do not run automatically: select a task and use the trigger (↻) button, or run it from your terminal, for example `tilt trigger data-seed`.
@@ -65,19 +88,21 @@ The local environment runs in non-secure mode: there is no authentication on Red
 
 * RustFS: `rustfsadmin` / `rustfsadmin`
 * PostgreSQL: `postgres` / `postgres`
+* Metabase: Set `dashboards.enabled: true` to enable it. Credentials: user@opencrvs.org / m3tabase
 
 Monitoring (Kibana) and dashboards (Metabase) are not deployed locally.
 
-To connect to a dependency from your computer, for example with a database client, forward its port with `kubectl`:
 
-```bash
-kubectl port-forward -n opencrvs-deps-dev svc/postgres 5432:5432        # PostgreSQL
-kubectl port-forward -n opencrvs-deps-dev svc/elasticsearch 9200:9200   # Elasticsearch
-kubectl port-forward -n opencrvs-deps-dev svc/redis 6379:6379           # Redis
-kubectl port-forward -n opencrvs-deps-dev svc/rustfs 3536:3536          # RustFS console, http://localhost:3536
-```
+While `tilt up` runs, Tilt forwards the ports of the dependencies to your computer. You can connect to them, for example with a database client:
 
-Keep the command running while you use the connection.
+| Dependency    | Address                                                                          |
+| ------------- | -------------------------------------------------------------------------------- |
+| PostgreSQL    | `localhost:5432`                                                                 |
+| Elasticsearch | [http://localhost:9200](http://localhost:9200)                                   |
+| Redis         | `localhost:6379`                                                                 |
+| RustFS        | S3 API `localhost:3535`, console [http://localhost:3536](http://localhost:3536)  |
+
+If another program uses one of these ports, Tilt cannot forward it. Stop that program.
 
 To inspect resources directly:
 
