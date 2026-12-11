@@ -18,14 +18,16 @@ layout:
     visible: true
   actions:
     visible: true
+  anchors:
+    visible: true
 ---
 
 # Version upgrades
 
 {% hint style="danger" %}
-### **Notice: This guide applies only to upgrading from v1.9 onwards.**
+### **Notice: This guide applies only to upgrading from v2.1 to 2.2**
 
-If you are running OpenCRVS v1.8 or earlier, follow the [v1.9 migration guide](https://documentation.opencrvs.org/v1.9/general/migration-notes) instead.
+If you are running a earlier previous version of OpenCRVS, please see the next minor version's documentation.
 {% endhint %}
 
 ## Introduction
@@ -143,7 +145,6 @@ All integrations must be retested after upgrading.
 
 If deployed to servers, confirm:
 
-* Are you using Docker Swarm or Kubernetes?
 * Do you have dedicated or shared infrastructure?
 * What are your environments (dev, QA, staging, production)?
 * What are your automated backup and restore processes?
@@ -193,8 +194,6 @@ pnpm install               # or: yarn install --force
 
 ## Finally, we recommend autoformatting your code
 pnpm exec prettier --write src/   # or: yarn prettier --write src/
-## If you are still on Docker Swarm (instead of kubernetes):
-pnpm exec prettier --write infrastructure/   # or: yarn prettier --write infrastructure/
 ```
 
 **Run locally**
@@ -206,10 +205,6 @@ Start OpenCRVS locally. Database migrations will run automatically.
 Verify all key flows, integrations, and customisations before proceeding.
 
 **Updating infrastructure repository** (only for users on kubernetes)
-
-{% hint style="warning" %}
-Infrastructure-repository is only used for kubernetes deployments, skip this if you are on docker-swarm!
-{% endhint %}
 
 ```bash
 cd <path>/opencrvs-<your-country>-infrastructure
@@ -246,10 +241,6 @@ Each release may introduce:
 To upgrade your environment details:
 
 ```bash
-## IF on docker swarm
-cd <path>/opencrvs-<your-country>
-yarn environment:init
-
 ## IF on kubernetes
 cd <path>/opencrvs-<your-country>-infrastructure
 pnpm environment:init
@@ -442,6 +433,10 @@ kubectl create secret generic mosip-integration-client -n <namespace> \
 
 The upgrade command replaces `InherentFlags.INCOMPLETE` in workqueue queries with a `NOTIFIED` status filter (`replace-incomplete-flag`), and lists every other reference for you to change by hand. Remove the `flags.builtin.incomplete.label` translation, and reindex after the upgrade.
 
+#### Configuring a separate notification form
+
+\<TODO>
+
 #### Revocation: moving from a custom action to the core `REVOKED` status (optional)
 
 v2.2 adds the core `REVOKE_REGISTRATION` and `REINSTATE_REGISTRATION` actions and a `REVOKED` status. See [#revoke-and-reinstate-registration](configuration/events/actions/core-actions.md#revoke-and-reinstate-registration "mention").
@@ -454,53 +449,49 @@ Below, "your revoked flag" means the flag your custom revoke adds. The examples 
 **Do not delete the custom revoke action or your revoked flag.** Flags are recalculated from the current configuration, so removing them un-revokes every record revoked with them. Keep both, and stop new custom revocations instead.
 {% endhint %}
 
-1. **Event configuration.** Add the core actions next to the custom ones. Copy the custom actions' `label`, `icon`, `dialogCopy` (`supportingCopy` before 2.2), `form` and `flags`, leaving out every operation on your revoked flag: the `REVOKED` status replaces it. Hide the core revoke on records revoked the old way:
+1.  **Event configuration.** Add the core actions next to the custom ones. Copy the custom actions' `label`, `icon`, `dialogCopy` (`supportingCopy` before 2.2), `form` and `flags`, leaving out every operation on your revoked flag: the `REVOKED` status replaces it. Hide the core revoke on records revoked the old way:
 
-   ```ts
-   {
-     type: ActionType.REVOKE_REGISTRATION,
-     label: { ... },
-     form: [ ... ],
-     // The custom revoke's flag operations, without { id: 'revoked', operation: 'add' }
-     flags: [
-       { id: 'pending-first-certificate-issuance', operation: 'remove' },
-       ...
-     ],
-     conditionals: [
-       { type: ConditionalType.SHOW, conditional: not(flag('revoked')) }
-     ]
-   },
-   {
-     type: ActionType.REINSTATE_REGISTRATION,
-     label: { ... },
-     form: [ ... ]
-   }
-   ```
+    ```ts
+    {
+      type: ActionType.REVOKE_REGISTRATION,
+      label: { ... },
+      form: [ ... ],
+      // The custom revoke's flag operations, without { id: 'revoked', operation: 'add' }
+      flags: [
+        { id: 'pending-first-certificate-issuance', operation: 'remove' },
+        ...
+      ],
+      conditionals: [
+        { type: ConditionalType.SHOW, conditional: not(flag('revoked')) }
+      ]
+    },
+    {
+      type: ActionType.REINSTATE_REGISTRATION,
+      label: { ... },
+      form: [ ... ]
+    }
+    ```
 
-   Add `ActionType.REINSTATE_REGISTRATION` to `actionOrder`. If your custom revoke is named `'REVOKE_REGISTRATION'`, its `actionOrder` entry already places the core revoke. Otherwise add `ActionType.REVOKE_REGISTRATION` too.
+    Add `ActionType.REINSTATE_REGISTRATION` to `actionOrder`. If your custom revoke is named `'REVOKE_REGISTRATION'`, its `actionOrder` entry already places the core revoke. Otherwise add `ActionType.REVOKE_REGISTRATION` too.
+2.  **Roles.** Give every role that can perform the custom revoke `record.revoke-registration` instead. Remove the custom revoke from the role's `record.custom-action` scope so it can no longer be performed, and add `record.revoke-registration`. Keep the custom reinstate scope so records revoked the old way can still be reinstated, and add `record.reinstate-registration` next to it. Carry over `event` and `placeOfEvent`:
 
-2. **Roles.** Give every role that can perform the custom revoke `record.revoke-registration` instead. Remove the custom revoke from the role's `record.custom-action` scope so it can no longer be performed, and add `record.revoke-registration`. Keep the custom reinstate scope so records revoked the old way can still be reinstated, and add `record.reinstate-registration` next to it. Carry over `event` and `placeOfEvent`:
-
-   ```diff
-   -{ type: 'record.custom-action', options: { event: ['birth'], customActionTypes: ['REVOKE_REGISTRATION', 'REINSTATE_REVOKE_REGISTRATION'] } },
-   +{ type: 'record.custom-action', options: { event: ['birth'], customActionTypes: ['REINSTATE_REVOKE_REGISTRATION'] } },
-   +{ type: 'record.revoke-registration', options: { event: ['birth'] } },
-   +{ type: 'record.reinstate-registration', options: { event: ['birth'] } },
-   ```
-
+    ```diff
+    -{ type: 'record.custom-action', options: { event: ['birth'], customActionTypes: ['REVOKE_REGISTRATION', 'REINSTATE_REVOKE_REGISTRATION'] } },
+    +{ type: 'record.custom-action', options: { event: ['birth'], customActionTypes: ['REINSTATE_REVOKE_REGISTRATION'] } },
+    +{ type: 'record.revoke-registration', options: { event: ['birth'] } },
+    +{ type: 'record.reinstate-registration', options: { event: ['birth'] } },
+    ```
 3. **Checks on your revoked flag.** Wherever your configuration checks your revoked flag, also check the `REVOKED` status. Keep the flag check: records revoked the old way are still `REGISTERED`, so only the flag identifies them. Remove it only if no record carries the flag.
-   * **Workqueues.** Wherever a workqueue excludes your revoked flag (`flags: { noneOf: ['revoked'] }` in the reference configuration), exclude the status as well:
+   *   **Workqueues.** Wherever a workqueue excludes your revoked flag (`flags: { noneOf: ['revoked'] }` in the reference configuration), exclude the status as well:
 
-     ```diff
-      query: {
-        ...registeredInMyAdminArea,
-     +  status: { type: 'noneOf', terms: ['REVOKED'] },
-        flags: { anyOf: ['pending-first-certificate-issuance'], noneOf: ['revoked'] }
-      }
-     ```
-
+       ```diff
+        query: {
+          ...registeredInMyAdminArea,
+       +  status: { type: 'noneOf', terms: ['REVOKED'] },
+          flags: { anyOf: ['pending-first-certificate-issuance'], noneOf: ['revoked'] }
+        }
+       ```
    * **Action conditionals.** Keep the conditionals that hide print, correction and other actions on your revoked flag (`not(flag('revoked'))` in the reference configuration). Core already blocks these actions on `REVOKED` records, so they need no status check.
-
 4. **Dashboards.** Only needed if your dashboards report revocations or reinstatements. These are now recorded in two ways, so count both:
    * Revocations: `action_type = 'CUSTOM'` with your custom revoke's `custom_action_type` (`'REVOKE_REGISTRATION'` in the reference configuration), and `action_type = 'REVOKE_REGISTRATION'`.
    * Reinstatements: your custom reinstate's `custom_action_type` (`'REINSTATE_REVOKE_REGISTRATION'` in the reference configuration), and `action_type = 'REINSTATE_REGISTRATION'`.
