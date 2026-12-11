@@ -361,6 +361,7 @@ The upgrade also formats the TypeScript and JavaScript files that it changes or 
 | [Country config declares its integrations](#country-config-declares-its-integrations-in-get-config-integrations) | Adds `src/api/integration/declared.ts`. Lists the route changes. | Change the routes. Declare your integrations. Give the new credentials to each integration. |
 | [Only users can make integrations](#only-users-can-make-integrations) | Marks each call to `integrations.create`. | Declare the integration instead. |
 | [Records carry `configVersionId`](#records-carry-configversionid) | Adds `configVersionId` to the event documents in your code. | Add it to the event documents that still do not compile. |
+| [The MOSIP client follows the version of core](#the-mosip-client-follows-the-version-of-core) | Sets `@opencrvs/mosip` to the toolkit version. Adds `eventId` to each MOSIP registration payload. | Add `eventId` where the upgrade marks a payload. |
 | [The `incomplete` flag is removed](#the-incomplete-flag-is-removed) | Changes the workqueue queries. Removes the translation of the flag. | Change the other references to the flag. |
 | [Notifications have their own form](#notifications-have-their-own-form-and-core-checks-the-roles-of-notifiers) | Adds the notification forms. Marks the role scopes that break a rule. | Define each empty notification form. Fix the roles. |
 | [Revocation (optional)](#revocation-moving-from-a-custom-action-to-the-core-revoked-status-optional) | Nothing. | All of it, if you move to the core `REVOKED` status. |
@@ -542,6 +543,19 @@ Each record stores the id of the configuration version that it was created under
 **Do by hand:**
 
 * Add `configVersionId` to each other event document that does not compile. For test data, use `INITIAL_EVENT_CONFIG_VERSION_ID` from `@opencrvs/toolkit/events`.
+
+#### The MOSIP client follows the version of core
+
+`@opencrvs/mosip` is the client of the mosip-api of core. It is released together with the toolkit, so it must be on the same version. Since v2.1, mosip-api requires the id of the record in `eventId` when country config sends a record to MOSIP. A country configuration that still uses an older client sends no `eventId`, and mosip-api rejects the record.
+
+**Done by the upgrade:**
+
+* It sets `@opencrvs/mosip` to the version of the toolkit, when your country configuration depends on it.
+* It adds `eventId: <event>.id` next to `trackingId: <event>.trackingId` in each MOSIP `register()` payload that has no `eventId`.
+
+**Do by hand:**
+
+* Add `eventId` to each payload that the upgrade marks with a TODO comment. The client of the new version types `eventId` as required, so the compiler finds a payload that you missed.
 
 #### The `incomplete` flag is removed
 
