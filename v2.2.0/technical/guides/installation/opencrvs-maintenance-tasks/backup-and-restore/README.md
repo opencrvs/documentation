@@ -34,7 +34,7 @@ The following outlines the high-level backup and restore configuration:
 
 * Production servers should be configured to run backup jobs only.
 * Staging servers should be configured to run restore jobs only.
-* The private SSH key used by the restore job must match the one used on the production server.
+* The private SSH key and known hosts used by the restore job must match the one used on the production server.
 * The backup encryption key on the production server and the restore decryption key on the staging server must be identical.
 
 <figure><img src="../../../../../.gitbook/assets/k8s-infra-backup-restore-secrets.png" alt=""><figcaption></figcaption></figure>
@@ -56,7 +56,7 @@ Please check helm chart documentation and `values.yaml` for more information abo
 
 Each datastore has its own backup job, implemented as a Kubernetes `CronJob`. Backup and restore settings are defined in the `backup` (`restore`) section of the chart values file. Each datastore can have its own schedule and remote directory on the backup server.
 
-The backup server hostname is set with `backup.host` (`restore.host`) in the chart values, while the SSH user and key are stored in the `backup-server-ssh-credentials` secret. The `pnpm environment:init` script populates the hostnames from the `BACKUP_HOST` and `RESTORE_HOST` GitHub environment variables.
+The backup server hostname is set with `backup.host` (`restore.host`) in the chart values, while the SSH user and key are stored in the `backup-server-ssh-credentials` secret and the SSH host keys (known_hosts) of the backup server are pinned in the `backup-server-known-hosts` secret. The `pnpm environment:init` script populates the hostnames from the `BACKUP_HOST` and `RESTORE_HOST` GitHub environment variables. First Dependencies deployment pins backup server fingerprints in `backup-server-known-hosts` secret.
 
 Example:
 

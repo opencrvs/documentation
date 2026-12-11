@@ -20,9 +20,11 @@ Usually restore job is configured on staging environment to restore data from pr
 
 #### Copy secrets from production to staging
 
-Before setting up the restore jobs, make sure you copy both required secrets — `backup-server-ssh-credentials` and `restore-encryption-secret` — from the production cluster to the staging cluster.
+Before setting up the restore jobs, make sure you copy the required secrets — `backup-server-ssh-credentials`, `backup-server-known-hosts` and `restore-encryption-secret` — from the production cluster to the staging cluster.
 
 The restore job needs SSH credentials to access the backup server and download backup files. These credentials are stored in the production environment in the `opencrvs-deps-<environment>` namespace under the secret name `backup-server-ssh-credentials`.
+
+It connects only to a backup server that presents one of the SSH host keys stored in the `backup-server-known-hosts` secret of the same namespace. The host name in this secret must be the same as `restore.host`. If staging reaches the backup server by another IP address than production, do not copy this secret: "Deploy Dependencies" workflow creates it on staging for `RESTORE_HOST`, see [Backup server known hosts](automated-backup-configuration.md#backup-server-known-hosts).
 
 It also requires the backup encryption key, which is stored in the same namespace in the `backup-encryption-secret` secret.
 
@@ -45,8 +47,10 @@ Its recommended to configure connection to cluster as described at [Add new clus
 3.  Get secrets as yaml manifest:<br>
 
     ```
-    kubectl get secret backup-encryption-secret \
-      backup-server-ssh-credentials -oyaml > /tmp/production-backup-secrets.yaml
+    kubectl get secret \
+      backup-encryption-secret \
+      backup-server-ssh-credentials \
+      backup-server-known-hosts -oyaml > /tmp/production-backup-secrets.yaml
     ```
 4. Update file `/tmp/production-backup-secrets.yaml` :
    1. Delete following fields:
@@ -78,6 +82,7 @@ Its recommended to configure connection to cluster as described at [Add new clus
     ```
     secret/restore-encryption-secret created
     secret/backup-server-ssh-credentials created
+    secret/backup-server-known-hosts created
     ```
 
 Example how your temporal file will look before your apply changes:
@@ -99,6 +104,13 @@ items:
   kind: Secret
   metadata:
     name: backup-server-ssh-credentials
+  type: Opaque
+- apiVersion: v1
+  data:
+    known_hosts: MTAuMC4xLjIg...VVQLwo=
+  kind: Secret
+  metadata:
+    name: backup-server-known-hosts
   type: Opaque
 kind: List
 metadata:
@@ -125,6 +137,7 @@ restore:
   # Schedule job
   schedule: "0 0 * * *"
   backup_server_secret: backup-server-ssh-credentials
+  backup_known_hosts_secret: backup-server-known-hosts
   backup_server_dir: /home/backup/production
   backup_encryption_secret: restore-encryption-secret
   host: <backup server IP address or hostname>
