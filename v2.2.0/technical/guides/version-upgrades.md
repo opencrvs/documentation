@@ -433,9 +433,75 @@ kubectl create secret generic mosip-integration-client -n <namespace> \
 
 The upgrade command replaces `InherentFlags.INCOMPLETE` in workqueue queries with a `NOTIFIED` status filter (`replace-incomplete-flag`), and lists every other reference for you to change by hand. Remove the `flags.builtin.incomplete.label` translation, and reindex after the upgrade.
 
-#### Configuring a separate notification form
+#### Notifications have their own form, and core checks the roles of notifiers
 
-\<TODO>
+Before v2.2, a user with `record.notify` filled in the declaration form. In v2.2, the `NOTIFY` action has its own notification form (`notificationForm`) and its own review page (`review`). An event without a `NOTIFY` action cannot be notified. When the events service starts, it also checks the roles. If a role breaks one of the rules below, the events service does not start.
+
+`npx @opencrvs/toolkit@2.2 upgrade` (Step 2) makes these changes:
+
+* It gives each `NOTIFY` action that has no `notificationForm` and `review` a copy of the declaration form and review page, made with `toNotificationForm()` and `toNotificationReview()`.
+* It adds a `NOTIFY` action to each event that a role holds `record.notify` for, when the event has no `NOTIFY` action. The new action has an empty notification form and an empty review page, with a TODO comment above each.
+* It adds a TODO comment above each role scope that breaks a rule. It does not change the scopes, because you decide which scope a role keeps.
+
+{% hint style="danger" %}
+**Define each empty notification form before you deploy.** An empty notification form compiles and starts. But a notifier then sees no fields, and sends notifications that have no data.
+{% endhint %}
+
+##### Define the notification form
+
+For each `NOTIFY` action that the upgrade added, do one of these:
+
+1. **Define a notification form of your own.** Put in it only the fields that a notifier fills in. Each field must also be in the declaration form, with the same type. When the record is declared, the values of the notification pre-fill the declaration form. A notification is rejected when a required field of the notification form is empty. For an example, see the birth notification form of the [country configuration template](https://github.com/opencrvs/opencrvs-core/blob/develop/packages/countryconfig-template/src/events/birth/forms/notificationForm.ts).
+
+   ```ts
+   {
+     type: ActionType.NOTIFY,
+     label: { ... },
+     notificationForm: BIRTH_NOTIFICATION_FORM,
+     review: {
+       title: { ... },
+       fields: []
+     }
+   }
+   ```
+2. **Use a copy of the declaration form.** `toNotificationForm()` and `toNotificationReview()` copy the form and the review page of the `DECLARE` action. Every field of the copy is optional and has no validations, so a notifier can send an incomplete record, as in v2.1.
+
+   ```ts
+   {
+     type: ActionType.NOTIFY,
+     label: { ... },
+     notificationForm: toNotificationForm(BIRTH_DECLARATION_FORM),
+     review: toNotificationReview(BIRTH_DECLARATION_REVIEW)
+   }
+   ```
+
+The review page holds the data that only the notifier gives, for example the signature of the notifier. Core keeps these values on the `NOTIFY` action. When the record is declared, the review fields that are also on the review page of the `DECLARE` action are pre-filled.
+
+##### Check the roles of notifiers
+
+Core rejects a role that breaks one of these rules:
+
+* A role must not hold `record.notify` and `record.declare` for the same event. Remove one of the two scopes for that event.
+* A role that holds `record.notify` for an event must not hold a `record.edit` that can match `DECLARED` records of that event. A `record.edit` without the `status` option matches records of every status. Limit it to `NOTIFIED` records:
+
+  ```ts
+  { type: 'record.edit', options: { placeOfEvent: 'location', status: ['NOTIFIED'] } }
+  ```
+* Each event that a role holds `record.notify` for must have a `NOTIFY` action.
+* Each event in a scope must be an event in your configuration.
+
+To find these problems before you deploy, wrap your roles with `defineRoles` from `@opencrvs/toolkit/roles`. It checks the same rules when country config loads the roles, so country config does not start with invalid roles:
+
+```ts
+import { defineRoles, Roles } from '@opencrvs/toolkit/roles'
+import { eventConfigs } from '@countryconfig/events'
+
+const roles: Roles = [
+  // ...
+]
+
+export default defineRoles(roles, eventConfigs)
+```
 
 #### Revocation: moving from a custom action to the core `REVOKED` status (optional)
 
