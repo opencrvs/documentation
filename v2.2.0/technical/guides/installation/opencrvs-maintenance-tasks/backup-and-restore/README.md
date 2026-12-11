@@ -48,7 +48,15 @@ Following backup types are supported by data stores:
   * `differential` : Differential backup between last full backup. Backup is performed at instance (cluster) level by `pgBackRest` tool. Database credentials are replaced with credentials from backup server at restore time. By default weekly full and daily differential backups are made.
 * RustFS:
   * `dump`: (Default) Full filesystem copy clone archived and encrypted on daily basics.
-  * `differential`: Full filesystem copy mirrored on remote backup server folder with rsync.
+  * `differential`: Full filesystem copy mirrored on remote backup server folder with rsync. **The files are not encrypted**, see the warning below.
+
+{% hint style="warning" %}
+**RustFS `differential` backups are not encrypted.** The job copies the raw RustFS data directory to the backup server with rsync, so the uploaded documents, user signatures and avatars are stored there as plain files. The SSH connection protects them only while they are copied.
+
+If you use `differential` for RustFS, encrypt the disk of the backup server and restrict who can access it. Disk encryption protects the data when a disk is lost, stolen or reused, but not from someone who can log in to the running backup server. Use `dump` if the backup server must not hold plain documents: it encrypts the archive with the backup encryption key before it leaves the cluster.
+
+PostgreSQL backups are encrypted for both types: `dump` with the backup encryption key, and `differential` through the encryption of the `pgBackRest` repository (`aes-256-cbc`).
+{% endhint %}
 
 Please check helm chart documentation and `values.yaml` for more information about available configuration options. Backup schedule and backup types.
 
@@ -101,7 +109,7 @@ total 124
 -rw-r--r-- 1 backup backup 33040 Feb  5 01:00 postgres_backup_2026-02-05.tar.gz.enc
 ```
 
-Differential backups are stored uncompressed on the backup server and are not organized into date-based directories.
+Differential backups are stored uncompressed on the backup server and are not organized into date-based directories. PostgreSQL differential backups are encrypted by `pgBackRest`. RustFS differential backups are plain, unencrypted copies of the RustFS data directory, see the warning in [Backup types](./#backup-types).
 
 For PostgreSQL, differential backups are managed by `pgBackRest`. The only configurable option is the destination directory.
 

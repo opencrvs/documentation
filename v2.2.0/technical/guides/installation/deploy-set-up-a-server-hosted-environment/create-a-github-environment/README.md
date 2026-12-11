@@ -234,6 +234,10 @@ Script will add backup host to ansible inventory files and configure appropriate
 
 * `BACKUP_ENVIRONMENT_MODE`: Backup mode, `dump` (daily full database backup) or `differential` (weekly full, daily differential backup).
 
+{% hint style="warning" %}
+RustFS `differential` backups are not encrypted: the uploaded documents, user signatures and avatars are stored as plain files on the backup server. Read the warning in [Backup and Restore](../../opencrvs-maintenance-tasks/backup-and-restore/#backup-types) before you choose `differential`.
+{% endhint %}
+
 By default backup is configured to run at 01:00 AM by UTC, if you need to adjust backup schedule, override `backup.schedule` in `environments/<env>/dependencies/values.override.yaml`
 
 <figure><img src="../../../../../.gitbook/assets/image (3) (1).png" alt=""><figcaption><p>Backup configuration</p></figcaption></figure>
