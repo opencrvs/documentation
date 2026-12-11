@@ -409,7 +409,7 @@ Core no longer sends a token with its requests to country config. It signs each 
 
    A check of the credentials of the request, for example of `userType`, no longer works either. On a route with `auth: 'core'`, the credentials hold only the key ID of core. Remove the check: `auth: 'core'` lets only core call the route.
 
-   If your code gets a token for core in another way, for example it logs in as a user, use `getCoreApiToken()` there too.
+   If your code logs in as a user to call core, use `getCoreApiToken()` there instead. A system client that a user made on the Integrations page keeps working, so code that gets a token with the client id and secret of such a client needs no change.
 2. **Remove `payload: { output: 'stream' }` from each route with `auth: 'core'`.** Such a route cannot use it.
 3. **Sign the requests in your tests.** A test that calls a route with `auth: 'core'` must sign its request. The template does this in `src/tests/core-request.ts` and `src/api/notification/notification.informant.email.test.ts`:
 
