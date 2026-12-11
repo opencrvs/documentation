@@ -2,7 +2,7 @@
 
 * [Welcome](README.md)
 
-## General
+## <i class="fa-solar-system">:solar-system:</i> General
 
 * [CRVS Systems](general/crvs-systems/README.md)
   * [Understanding CRVS](general/crvs-systems/quickstart.md)
@@ -13,7 +13,7 @@
   * [Design principles](general/opencrvs/design-principles.md)
   * [Glossary](general/opencrvs/glossary.md)
 
-## Functional
+## <i class="fa-building-magnifying-glass">:building-magnifying-glass:</i> Functional
 
 * [Functional Architecture](functional/markdown/README.md)
   * [Events](functional/markdown/events/README.md)
@@ -58,7 +58,7 @@
     * [Data migration](functional/markdown/legacy-data/data-migration.md)
     * [Digitise paper records](functional/markdown/legacy-data/digitise-paper-records.md)
 
-## Implementation
+## <i class="fa-computer">:computer:</i> Implementation
 
 * [Example: Farajaland](implementation/example-farajaland/README.md)
   * [Background & goals](implementation/example-farajaland/background-and-goals.md)
@@ -90,7 +90,7 @@
   * [Monitoring](implementation/your-opencrvs-project/monitoring.md)
   * [Version upgrades](implementation/your-opencrvs-project/version-upgrades.md)
 
-## Technical
+## <i class="fa-square-code">:square-code:</i> Technical
 
 * [Architecture](technical/architecture/README.md)
   * [Technical stack](technical/architecture/technical-stack.md)
@@ -254,7 +254,7 @@
     * [Deduplication](technical/apis/toolkit/deduplication.md)
     * [API Client](technical/apis/toolkit/api-client.md)
 
-## Releases
+## <i class="fa-rocket-launch">:rocket-launch:</i> Releases
 
 * [Roadmap](releases/roadmap.md)
 * [Release notes](releases/release-notes.md)
