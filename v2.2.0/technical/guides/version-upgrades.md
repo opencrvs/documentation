@@ -365,10 +365,48 @@ Core no longer sends a token with its requests to country config. It signs each 
 
 The upgrade lists each change that it could not make, with the file and the line. Check these yourself:
 
-* A handler of a request from core no longer gets a token. The upgrade adds a TODO comment above each read of the token. If the code calls core, use a token from `getCoreApiToken()`, and add the scopes that the call needs to the "Country config" integration.
+* **Change every read of the token of a request from core.** A handler of a request from core no longer gets a token. The upgrade adds a TODO comment above each read of the token. To find them, search your code for `TODO(OpenCRVS 2.2`. Change every read, also when the code does not use the token:
+
+  * On a route with `auth: 'core'`, `request.auth.artifacts` is not set. So a read of `request.auth.artifacts.token` throws, and the route returns `500`. When this is an action confirmation route, every action that core confirms on it fails.
+  * `request.headers.authorization` is empty. A call to core with it fails with `401`.
+
+  To call core, get a token from `getCoreApiToken()` in `src/api/core-api-token.ts`:
+
+  ```diff
+  +import { getCoreApiToken } from '@countryconfig/api/core-api-token'
+  ...
+  -  const token = request.auth.artifacts.token as string
+  +  const token = await getCoreApiToken()
+  ```
+
+  This is the token of the "Country config" integration. It has only the scopes that you give that integration in `INTEGRATIONS`, in `src/api/integration/declared.ts`. By default, it has only `organisation.read-locations`. Add the scopes that your calls to core need. When the code does not call core, remove the read.
 * A route with `auth: 'core'` cannot use `payload: { output: 'stream' }`.
 * Tests that call these routes must sign their requests with `createTestCoreKey()` from `@opencrvs/toolkit/request-signing`.
 * Start your country config and run `npx @opencrvs/toolkit verify-endpoints`. The `/config/*` endpoints must reject a request that core did not sign.
+
+#### The search reindex runs as a job on each deploy
+
+The reindex of the search index now runs as a job in the `ocrvs-events` image. The `opencrvs-services` chart runs it after each install and each upgrade when `elasticsearch.reindex_enabled` is `true`, which is the default. The job reads the event configurations from country config. It sends each batch of records to `POST /reindex` on country config, which writes them to the analytics database. Core signs these requests and sends no token.
+
+{% hint style="danger" %}
+**When `POST /reindex` fails, the deploy fails.** When country config does not accept a batch of records after 5 tries, the reindex fails. Then the Helm hook that runs it fails too. The reindex also fails when it cannot index a record. Before v2.2, it skipped the record.
+{% endhint %}
+
+`npx @opencrvs/toolkit@2.2 upgrade` (Step 2) makes these changes:
+
+* It sets `auth: 'core'` on the `/reindex` route.
+* It removes the `record.reindex` scope from your roles. When a role still holds `record.reindex`, the events service does not start. The upgrade lists each other reference to the scope for you to remove.
+
+Check these yourself:
+
+* **The location sync of `/reindex`.** In the reference configuration, `/reindex` also copies the locations into the analytics database. Before v2.2, it called core with the token of the incoming request. This token is gone (see [Core signs its requests to country config](#core-signs-its-requests-to-country-config)), so the sync fails, and `/reindex` returns `500` for each batch. Copy `startLocationSync()`, `syncLocations()` and their state from `src/index.ts` of the [country configuration template](https://github.com/opencrvs/opencrvs-core/blob/develop/packages/countryconfig-template/src/index.ts), and call `startLocationSync()` from the action confirmation hook:
+  * `syncLocations()` gets its own token from `getCoreApiToken()`.
+  * After an action, country config syncs the locations in the background, at most once each hour. The action does not wait for the sync, and a failed sync does not fail the action.
+  * Before v2.2, only `/reindex` wrote the locations, so the Location filter of the dashboards was empty in a new environment. Now an action fills it.
+* **Your changes to the old reindex.** The job does not use `assets/elasticsearch/reindex.sh` or the `ocrvs-utilities` image. If you changed `reindex.sh` or `.github/workflows/reindex.yml`, move your changes to the new job.
+* **When the hook is off.** If you set `elasticsearch.reindex_enabled` to `false`, no deploy reindexes. Run the reindex yourself after the upgrade, because v2.2 changes what the search index stores (see [The `incomplete` flag is removed](#the-incomplete-flag-is-removed)).
+
+Only one reindex can run at a time. A second reindex stops with an error and does not change the index.
 
 #### Country config declares its integrations in `GET /config/integrations`
 
@@ -431,7 +469,7 @@ kubectl create secret generic mosip-integration-client -n <namespace> \
 
 `InherentFlags.INCOMPLETE` no longer compiles, and the string `'incomplete'` (e.g. `record.read[flags=incomplete]`) matches nothing. Use the `NOTIFIED` status instead (`status` in workqueues and scope options, `event.status` in conditionals). An archived notification no longer matches, since its status is `ARCHIVED`.
 
-The upgrade command replaces `InherentFlags.INCOMPLETE` in workqueue queries with a `NOTIFIED` status filter (`replace-incomplete-flag`), and lists every other reference for you to change by hand. Remove the `flags.builtin.incomplete.label` translation, and reindex after the upgrade.
+The upgrade command replaces `InherentFlags.INCOMPLETE` in workqueue queries with a `NOTIFIED` status filter (`replace-incomplete-flag`), and lists every other reference for you to change by hand. Remove the `flags.builtin.incomplete.label` translation. The search index must be rebuilt after the upgrade. The reindex job of the deploy does it (see [The search reindex runs as a job on each deploy](#the-search-reindex-runs-as-a-job-on-each-deploy)).
 
 #### Notifications have their own form, and core checks the roles of notifiers
 
