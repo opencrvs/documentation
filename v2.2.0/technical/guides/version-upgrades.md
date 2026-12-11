@@ -192,8 +192,8 @@ npx @opencrvs/toolkit@<target-version> upgrade
 ## has a yarn.lock file.
 pnpm install               # or: yarn install --force
 
-## Finally, we recommend autoformatting your code
-pnpm exec prettier --write src/   # or: yarn prettier --write src/
+## The upgrade formats the files that it changes with your Prettier config.
+## Do not format all of src/: Prettier breaks the Handlebars email templates.
 ```
 
 **Run locally**
@@ -335,13 +335,36 @@ Use **Email All Users** to instruct staff to:
 
 ## Version-specific notes for 2.2
 
-These are the changes in v2.2 that need a decision or a manual step from you. Work through them alongside the seven steps above. The full list of changes is in the [release notes](../../releases/release-notes.md).
+These are the changes in v2.2 that affect your country configuration or your deployment. Work through them alongside the seven steps above. The full list of changes is in the [release notes](../../releases/release-notes.md).
 
 {% hint style="danger" %}
 **Upgrade to v2.1.x first.**
 
 v2.2 upgrades only from v2.1.x. If your OpenCRVS or your country configuration is on v2.0.x or earlier, follow the [v2.1 upgrade guide](https://documentation.opencrvs.org/v2.1/technical/guides/version-upgrades) first. The upgrade command stops when your country configuration is not on v2.1.x, and it tells you which version to upgrade to first.
 {% endhint %}
+
+### What the upgrade does, and what you do
+
+`npx @opencrvs/toolkit@2.2 upgrade` (Step 2) makes most of the v2.2 changes to your country configuration. Each section below has two lists:
+
+* **Done by the upgrade.** Check these changes in the diff.
+* **Do by hand.** The upgrade cannot make these changes, because they need a decision from you, or because your code is not in the shape that the upgrade expects.
+
+The upgrade marks each place that you must change by hand. It adds a comment that starts with `TODO(OpenCRVS 2.2` above the code, or it prints a line that starts with ⚠️ and gives the file and the line. After the upgrade, search your code for `TODO(OpenCRVS 2.2`, and read the output of the upgrade.
+
+The upgrade also formats the TypeScript and JavaScript files that it changes or adds, with the Prettier and the Prettier config of your country configuration. It does not format the other files.
+
+| Change | Done by the upgrade | Do by hand |
+| --- | --- | --- |
+| [Core signs its requests to country config](#core-signs-its-requests-to-country-config) | Sets `auth: 'core'` on the routes that core calls. Adds the "Country config" integration and `getCoreApiToken()`. Marks each read of the token of a request. | Change each read of the token. Sign the requests in your tests. |
+| [The search reindex runs as a job on each deploy](#the-search-reindex-runs-as-a-job-on-each-deploy) | Sets `auth: 'core'` on `/reindex`. Removes the `record.reindex` scope. | Copy the location sync from the template. |
+| [Country config declares its integrations](#country-config-declares-its-integrations-in-get-config-integrations) | Adds `src/api/integration/declared.ts`. Lists the route changes. | Change the routes. Declare your integrations. Give the new credentials to each integration. |
+| [Only users can make integrations](#only-users-can-make-integrations) | Marks each call to `integrations.create`. | Declare the integration instead. |
+| [Records carry `configVersionId`](#records-carry-configversionid) | Adds `configVersionId` to the event documents in your code. | Add it to the event documents that still do not compile. |
+| [The `incomplete` flag is removed](#the-incomplete-flag-is-removed) | Changes the workqueue queries. Removes the translation of the flag. | Change the other references to the flag. |
+| [Notifications have their own form](#notifications-have-their-own-form-and-core-checks-the-roles-of-notifiers) | Adds the notification forms. Marks the role scopes that break a rule. | Define each empty notification form. Fix the roles. |
+| [Revocation (optional)](#revocation-moving-from-a-custom-action-to-the-core-revoked-status-optional) | Nothing. | All of it, if you move to the core `REVOKED` status. |
+| [Empty every outbox](#before-deploying-step-6) | Nothing. | Tell the users to empty their outbox before the deploy (Step 6). |
 
 ### Before deploying (Step 6)
 
@@ -357,32 +380,64 @@ When you notify staff of the downtime, instruct every user, especially those wor
 
 #### Core signs its requests to country config
 
-Core no longer sends a token with its requests to country config. It signs each request, and country config verifies the signature with the `core` auth strategy. `npx @opencrvs/toolkit@2.2 upgrade` (Step 2) makes these changes:
+Core no longer sends a token with its requests to country config. It signs each request, and country config verifies the signature with the `core` auth strategy.
 
-* Registers `coreRequestAuth` from `@opencrvs/toolkit/request-signing` and sets `auth: 'core'` on the routes that core calls.
-* Removes the `isServiceToken` checks. `isServiceToken` and `SERVICE_USER_ID` are removed from `@opencrvs/toolkit/authentication`.
-* Gives country config a system client of its own for its calls to core. It adds `COUNTRY_CONFIG_CLIENT_ID` and `COUNTRY_CONFIG_CLIENT_SECRET` to the environment and the constants, copies `src/api/core-api-token.ts` from the template, and adds the "Country config" integration to `INTEGRATIONS`.
+**Done by the upgrade:**
 
-The upgrade lists each change that it could not make, with the file and the line. Check these yourself:
+* It registers `coreRequestAuth` from `@opencrvs/toolkit/request-signing` and sets `auth: 'core'` on the routes that core calls.
+* It removes the `isServiceToken` checks. `isServiceToken` and `SERVICE_USER_ID` are removed from `@opencrvs/toolkit/authentication`.
+* It gives country config a system client of its own for its calls to core. It adds `COUNTRY_CONFIG_CLIENT_ID` and `COUNTRY_CONFIG_CLIENT_SECRET` to the environment and the constants, copies `src/api/core-api-token.ts` from the template, and adds the "Country config" integration to `INTEGRATIONS`.
+* It adds a TODO comment above each read of the token or the credentials of a request from core.
 
-* **Change every read of the token of a request from core.** A handler of a request from core no longer gets a token. The upgrade adds a TODO comment above each read of the token. To find them, search your code for `TODO(OpenCRVS 2.2`. Change every read, also when the code does not use the token:
+**Do by hand:**
 
-  * On a route with `auth: 'core'`, `request.auth.artifacts` is not set. So a read of `request.auth.artifacts.token` throws, and the route returns `500`. When this is an action confirmation route, every action that core confirms on it fails.
-  * `request.headers.authorization` is empty. A call to core with it fails with `401`.
+1. **Change every read of the token of a request from core.** A handler of a request from core no longer gets a token. To find the reads, search your code for `TODO(OpenCRVS 2.2`. Change every read, also when the code does not use the token:
 
-  To call core, get a token from `getCoreApiToken()` in `src/api/core-api-token.ts`:
+   * On a route with `auth: 'core'`, `request.auth.artifacts` is not set. So a read of `request.auth.artifacts.token` throws, and the route returns `500`. When this is an action confirmation route, every action that core confirms on it fails.
+   * `request.headers.authorization` is empty. A call to core with it fails with `401`.
 
-  ```diff
-  +import { getCoreApiToken } from '@countryconfig/api/core-api-token'
-  ...
-  -  const token = request.auth.artifacts.token as string
-  +  const token = await getCoreApiToken()
-  ```
+   To call core, get a token from `getCoreApiToken()` in `src/api/core-api-token.ts`:
 
-  This is the token of the "Country config" integration. It has only the scopes that you give that integration in `INTEGRATIONS`, in `src/api/integration/declared.ts`. By default, it has only `organisation.read-locations`. Add the scopes that your calls to core need. When the code does not call core, remove the read.
-* A route with `auth: 'core'` cannot use `payload: { output: 'stream' }`.
-* Tests that call these routes must sign their requests with `createTestCoreKey()` from `@opencrvs/toolkit/request-signing`.
-* Start your country config and run `npx @opencrvs/toolkit verify-endpoints`. The `/config/*` endpoints must reject a request that core did not sign.
+   ```diff
+   +import { getCoreApiToken } from '@countryconfig/api/core-api-token'
+   ...
+   -  const token = request.auth.artifacts.token as string
+   +  const token = await getCoreApiToken()
+   ```
+
+   This is the token of the "Country config" integration. It has only the scopes that you give that integration in `INTEGRATIONS`, in `src/api/integration/declared.ts`. By default, it has only `organisation.read-locations`. Add the scopes that your calls to core need. When the code does not call core, remove the read.
+
+   A check of the credentials of the request, for example of `userType`, no longer works either. On a route with `auth: 'core'`, the credentials hold only the key ID of core. Remove the check: `auth: 'core'` lets only core call the route.
+
+   If your code gets a token for core in another way, for example it logs in as a user, use `getCoreApiToken()` there too.
+2. **Remove `payload: { output: 'stream' }` from each route with `auth: 'core'`.** Such a route cannot use it.
+3. **Sign the requests in your tests.** A test that calls a route with `auth: 'core'` must sign its request. The template does this in `src/tests/core-request.ts` and `src/api/notification/notification.informant.email.test.ts`:
+
+   ```ts
+   import { createTestCoreKey } from '@opencrvs/toolkit/request-signing'
+
+   const coreKey = createTestCoreKey()
+
+   // Country config asks no token from auth in the test
+   vi.mock('../core-api-token', () => ({
+     getCoreApiToken: vi.fn().mockResolvedValue('mock-token')
+   }))
+
+   beforeEach(async () => {
+     // Country config reads the public key of core when the server starts
+     vi.spyOn(global, 'fetch').mockResolvedValue(
+       new Response(JSON.stringify(coreKey.jwks))
+     )
+     server = await createServer()
+   })
+
+   it('confirms the action', async () => {
+     const response = await server.server.inject(
+       coreKey.request('POST', '/trigger/events/birth/actions/DECLARE', event)
+     )
+   })
+   ```
+4. **Check the endpoints.** Start your country config and run `npx @opencrvs/toolkit verify-endpoints`. The `/config/*` endpoints must reject a request that core did not sign.
 
 #### The search reindex runs as a job on each deploy
 
@@ -392,12 +447,12 @@ The reindex of the search index now runs as a job in the `ocrvs-events` image. T
 **When `POST /reindex` fails, the deploy fails.** When country config does not accept a batch of records after 5 tries, the reindex fails. Then the Helm hook that runs it fails too. The reindex also fails when it cannot index a record. Before v2.2, it skipped the record.
 {% endhint %}
 
-`npx @opencrvs/toolkit@2.2 upgrade` (Step 2) makes these changes:
+**Done by the upgrade:**
 
 * It sets `auth: 'core'` on the `/reindex` route.
 * It removes the `record.reindex` scope from your roles. When a role still holds `record.reindex`, the events service does not start. The upgrade lists each other reference to the scope for you to remove.
 
-Check these yourself:
+**Do by hand:**
 
 * **The location sync of `/reindex`.** In the reference configuration, `/reindex` also copies the locations into the analytics database. Before v2.2, it called core with the token of the incoming request. This token is gone (see [Core signs its requests to country config](#core-signs-its-requests-to-country-config)), so the sync fails, and `/reindex` returns `500` for each batch. Copy `startLocationSync()`, `syncLocations()` and their state from `src/index.ts` of the [country configuration template](https://github.com/opencrvs/opencrvs-core/blob/develop/packages/countryconfig-template/src/index.ts), and call `startLocationSync()` from the action confirmation hook:
   * `syncLocations()` gets its own token from `getCoreApiToken()`.
@@ -412,18 +467,20 @@ Only one reindex can run at a time. A second reindex stops with an error and doe
 
 Events no longer calls `/trigger/system/ready`, and the integration creator token is removed. Country config declares its integrations in `GET /config/integrations`, without secrets. The deployment makes the client id and the secret of each integration. See [Create a client](configuration/integrations/create-a-client.md#process-of-creation-via-the-country-configuration).
 
-`npx @opencrvs/toolkit@2.2 upgrade` (Step 2) copies `src/api/integration/declared.ts` from the template, or adds the "Country config" integration to it. Then it lists these changes for you to make by hand in `src/index.ts`:
+**Done by the upgrade:**
+
+* It copies `src/api/integration/declared.ts` from the template, or adds the "Country config" integration to it.
+* It lists the changes to make in `src/index.ts`.
+
+**Do by hand:**
 
 * Add the `GET /config/integrations` route with `declaredIntegrationsHandler`, as in the template.
 * Remove the `/trigger/system/ready` route. Move each integration that it made to `INTEGRATIONS`, without a secret.
-
-Also make these changes yourself:
-
 * Read the client id of each integration from `<NAME>_INTEGRATION_CLIENT_ID`, with an empty default. See step 1 in [Create a client](configuration/integrations/create-a-client.md#process-of-creation-via-the-country-configuration).
 * Delete `src/api/integration/handler.ts`, which has the old `systemReadyHandler`. The upgrade does not delete it.
 * Remove `EVENTS_URL` from `src/environment.ts` and `src/constants.ts` if nothing else uses it.
-
-In your infrastructure repository (Step 3), run `pnpm environment:init` again. Give the names of your integrations other than country config, for example `MOSIP`. The script writes them to the `integrations` list in the values of the `opencrvs-services` chart. On the first deploy, the chart makes the Secret of each integration.
+* In your infrastructure repository (Step 3), run `pnpm environment:init` again. Give the names of your integrations other than country config, for example `MOSIP`. The script writes them to the `integrations` list in the values of the `opencrvs-services` chart. On the first deploy, the chart makes the Secret of each integration.
+* Give the new credentials to each integration. See [Existing integrations get new credentials](#existing-integrations-get-new-credentials).
 
 ##### Existing integrations get new credentials
 
@@ -463,19 +520,50 @@ kubectl create secret generic mosip-integration-client -n <namespace> \
 
 #### Only users can make integrations
 
-`integrations.create` (`POST /integrations`) now rejects a system client with `403 FORBIDDEN`, even when the client has the `integration.create` scope. A National System Administrator makes integrations on the Integrations page, as before. If a system client of yours calls this endpoint, declare its integrations in `GET /config/integrations` instead.
+`integrations.create` (`POST /integrations`) now rejects a system client with `403 FORBIDDEN`, even when the client has the `integration.create` scope. A National System Administrator makes integrations on the Integrations page, as before.
+
+**Done by the upgrade:**
+
+* It adds a TODO comment above each call to `integrations.create.mutate()` in your code.
+
+**Do by hand:**
+
+* Declare each of these integrations in `INTEGRATIONS`, in `src/api/integration/declared.ts`. The deployment makes its client id and secret.
+* If country config makes the integration only to call core with it, remove the integration. Give its scopes to the "Country config" integration, and get the token with `getCoreApiToken()`. Also remove the code that logs in as a user to make the integration.
+
+#### Records carry `configVersionId`
+
+Each record stores the id of the configuration version that it was created under, in `configVersionId`. The records from before v2.2 have the version `initial`. `EventDocument` requires `configVersionId`, so an event document that your code writes out, for example in a test, does not compile without it.
+
+**Done by the upgrade:**
+
+* It adds `configVersionId: INITIAL_EVENT_CONFIG_VERSION_ID` to each object literal that is declared as an `EventDocument` (`const event: EventDocument = { ... }` or `{ ... } satisfies EventDocument`). It does not change an object with a spread, because the spread can hold the id.
+
+**Do by hand:**
+
+* Add `configVersionId` to each other event document that does not compile. For test data, use `INITIAL_EVENT_CONFIG_VERSION_ID` from `@opencrvs/toolkit/events`.
 
 #### The `incomplete` flag is removed
 
 `InherentFlags.INCOMPLETE` no longer compiles, and the string `'incomplete'` (e.g. `record.read[flags=incomplete]`) matches nothing. Use the `NOTIFIED` status instead (`status` in workqueues and scope options, `event.status` in conditionals). An archived notification no longer matches, since its status is `ARCHIVED`.
 
-The upgrade command replaces `InherentFlags.INCOMPLETE` in workqueue queries with a `NOTIFIED` status filter (`replace-incomplete-flag`), and lists every other reference for you to change by hand. Remove the `flags.builtin.incomplete.label` translation. The search index must be rebuilt after the upgrade. The reindex job of the deploy does it (see [The search reindex runs as a job on each deploy](#the-search-reindex-runs-as-a-job-on-each-deploy)).
+**Done by the upgrade:**
+
+* It replaces `InherentFlags.INCOMPLETE` in workqueue queries with a `NOTIFIED` status filter.
+* It removes the `flags.builtin.incomplete.label` translation from `src/translations/client.csv`.
+* It lists every other reference to `InherentFlags.INCOMPLETE`.
+
+**Do by hand:**
+
+* Change each other reference that the upgrade lists.
+
+The search index must be rebuilt after the upgrade. The reindex job of the deploy does it (see [The search reindex runs as a job on each deploy](#the-search-reindex-runs-as-a-job-on-each-deploy)).
 
 #### Notifications have their own form, and core checks the roles of notifiers
 
 Before v2.2, a user with `record.notify` filled in the declaration form. In v2.2, the `NOTIFY` action has its own notification form (`notificationForm`) and its own review page (`review`). An event without a `NOTIFY` action cannot be notified. When the events service starts, it also checks the roles. If a role breaks one of the rules below, the events service does not start.
 
-`npx @opencrvs/toolkit@2.2 upgrade` (Step 2) makes these changes:
+**Done by the upgrade:**
 
 * It gives each `NOTIFY` action that has no `notificationForm` and `review` a copy of the declaration form and review page, made with `toNotificationForm()` and `toNotificationReview()`.
 * It adds a `NOTIFY` action to each event that a role holds `record.notify` for, when the event has no `NOTIFY` action. The new action has an empty notification form and an empty review page, with a TODO comment above each.
@@ -484,6 +572,12 @@ Before v2.2, a user with `record.notify` filled in the declaration form. In v2.2
 {% hint style="danger" %}
 **Define each empty notification form before you deploy.** An empty notification form compiles and starts. But a notifier then sees no fields, and sends notifications that have no data.
 {% endhint %}
+
+**Do by hand:**
+
+* Define each empty notification form. See [Define the notification form](#define-the-notification-form).
+* Fix each role that breaks a rule. See [Check the roles of notifiers](#check-the-roles-of-notifiers).
+* When you remove `record.notify` from a role, remove the `NOTIFY` action of each event that no role notifies any more. The upgrade added the `NOTIFY` actions for the roles as they were before your change.
 
 ##### Define the notification form
 
@@ -502,7 +596,7 @@ For each `NOTIFY` action that the upgrade added, do one of these:
      }
    }
    ```
-2. **Use a copy of the declaration form.** `toNotificationForm()` and `toNotificationReview()` copy the form and the review page of the `DECLARE` action. Every field of the copy is optional and has no validations, so a notifier can send an incomplete record, as in v2.1.
+2. **Use a copy of the declaration form.** `toNotificationForm()` and `toNotificationReview()` copy the form and the review page of the `DECLARE` action. Every field of the copy is optional, so a notifier can send an incomplete record, as in v2.1. A value that the notifier gives must still pass the validations of its field. The copy leaves out the validations of address fields and field groups, because these validations reject an incomplete value.
 
    ```ts
    {
@@ -542,6 +636,8 @@ export default defineRoles(roles, eventConfigs)
 ```
 
 #### Revocation: moving from a custom action to the core `REVOKED` status (optional)
+
+The upgrade does not change revocation. Do all of these steps by hand.
 
 v2.2 adds the core `REVOKE_REGISTRATION` and `REINSTATE_REGISTRATION` actions and a `REVOKED` status. See [#revoke-and-reinstate-registration](configuration/events/actions/core-actions.md#revoke-and-reinstate-registration "mention").
 
