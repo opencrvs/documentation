@@ -366,6 +366,8 @@ The upgrade also formats the TypeScript and JavaScript files that it changes or 
 | [Notifications have their own form](#notifications-have-their-own-form-and-core-checks-the-roles-of-notifiers) | Adds the notification forms. Marks the role scopes that break a rule. | Define each empty notification form. Fix the roles. |
 | [Revocation (optional)](#revocation-moving-from-a-custom-action-to-the-core-revoked-status-optional) | Nothing. | All of it, if you move to the core `REVOKED` status. |
 | [Empty every outbox](#before-deploying-step-6) | Nothing. | Tell the users to empty their outbox before the deploy (Step 6). |
+| [Documents are stored in RustFS, not MinIO](#documents-are-stored-in-rustfs-not-minio) | The dependencies chart deploys RustFS. `environment:init` moves the values. | Back up the documents. Keep the MinIO PVC. Move the values if `environment:init` does not manage them. |
+| [Keep the staging restore on one version](#keep-the-staging-restore-on-one-version) | Nothing. | Turn off the staging restore during the upgrade. Turn it on again after the first 2.2 backup of production. |
 
 ### Before deploying (Step 6)
 
@@ -376,6 +378,51 @@ v2.2 changes the shape of the event configuration the client keeps offline, so t
 
 When you notify staff of the downtime, instruct every user, especially those working offline, to connect and wait until their outbox is empty. Anything still queued afterwards must be entered again. Users who had OpenCRVS open during the deploy should reload the page. Until they do, the old version can fail to show records.
 {% endhint %}
+
+### Infrastructure (Steps 3 to 7)
+
+#### Documents are stored in RustFS, not MinIO
+
+The `dependencies` chart deploys RustFS in place of MinIO, and the documents service reads its settings from `S3_*` variables. RustFS has its own hostnames (`rustfs.<hostname>` and `rustfs-console.<hostname>`) and its own Service (`rustfs`). RustFS uses the data of MinIO when you point it at the same volume.
+
+**Done by the upgrade:**
+
+* The `dependencies` chart deploys RustFS, and replaces the jobs `minio-backup` and `minio-restore` with `rustfs-backup` and `rustfs-restore`.
+* `pnpm environment:init` (Step 3) moves your values from `minio` to `rustfs` and `s3`, and points RustFS at the data of MinIO.
+
+**Do by hand:**
+
+1. **Back up the documents before you deploy the dependencies.** After RustFS writes to the volume, going back to MinIO loses the user metadata of the objects that RustFS wrote:
+
+   ```bash
+   kubectl create job --from cronjob/minio-backup minio-backup-manual -n <dependencies namespace>
+   ```
+2. **Keep the PVC of MinIO,** if you use `storage_type: pvc`. Run this before `helm upgrade`, or you can lose all documents:
+
+   ```bash
+   kubectl annotate pvc minio helm.sh/resource-policy=keep -n <dependencies namespace>
+   ```
+3. **Move the values yourself** if `environment:init` does not manage your environment: rename `minio` to `s3`, set `s3.public_endpoint`, point RustFS at the data of MinIO (`rustfs.host_data_path`, or `rustfs.pvc.name: minio`), and rename the `MINIO_*` variables of the documents service to `S3_*`. See [Migrate from MinIO](https://github.com/opencrvs/opencrvs-core/blob/develop/charts/dependencies/README.md#migrate-from-minio).
+4. **After the deploy, open a few documents** of existing records, and check that the backup job `rustfs-backup` runs.
+
+#### Keep the staging restore on one version
+
+Staging restores the backup of production every night. During the upgrade, staging and production run different versions, and a restore of a 2.1 backup into a 2.2 staging breaks staging.
+
+**Done by the upgrade:** Nothing.
+
+**Do by hand:**
+
+1. **Before you upgrade staging (Step 5), turn off the restore of staging.** Set `restore.enabled: false` in the `dependencies` values of staging and deploy the dependencies, or suspend the jobs:
+
+   ```bash
+   kubectl patch cronjob postgres-restore -n <staging dependencies namespace> --type merge -p '{"spec":{"suspend":true}}'
+   kubectl patch cronjob minio-restore -n <staging dependencies namespace> --type merge -p '{"spec":{"suspend":true}}'
+   ```
+
+   If you suspend the jobs, suspend `rustfs-restore` too after you deploy the dependencies of v2.2. The chart makes this new job, and it is not suspended.
+2. **After a restore, rebuild the search index.** A restore copies the database and the documents, but not the search index.
+3. **After you upgrade production (Step 7), wait for its first 2.2 backup,** or make one by hand. Then turn the restore of staging on again. The next restore copies the 2.2 data of production to staging.
 
 ### Country configuration (Step 2)
 
