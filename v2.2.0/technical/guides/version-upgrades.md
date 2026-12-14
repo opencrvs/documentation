@@ -192,6 +192,8 @@ npx @opencrvs/toolkit@<target-version> upgrade
 ## has a yarn.lock file.
 pnpm install               # or: yarn install --force
 
+## The upgrade also sets @opencrvs/mosip to the toolkit version, and lists the
+## changes that you must make by hand when it finishes.
 ## The upgrade formats the files that it changes with your Prettier config.
 ## Do not format all of src/: Prettier breaks the Handlebars email templates.
 ```
