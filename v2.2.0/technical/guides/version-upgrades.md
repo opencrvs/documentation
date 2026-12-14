@@ -198,6 +198,10 @@ pnpm install               # or: yarn install --force
 ## Do not format all of src/: Prettier breaks the Handlebars email templates.
 ```
 
+**Fix any conflicts**
+
+The upgrade command will have attempted to resolve conflicts but there may be locations where it was not possible to do so automatically.
+
 **Run locally**
 
 Start OpenCRVS locally. Database migrations will run automatically.
@@ -206,7 +210,13 @@ Start OpenCRVS locally. Database migrations will run automatically.
 
 Verify all key flows, integrations, and customisations before proceeding.
 
-**Updating infrastructure repository** (only for users on kubernetes)
+**Commit and push**
+
+* Create a pull request for review
+* Merge into your main branch
+* A new Docker image will be automatically built and pushed.
+
+**Updating infrastructure repository**
 
 ```bash
 cd <path>/opencrvs-<your-country>-infrastructure
@@ -223,7 +233,7 @@ git checkout -b upgrade-v<target-version>
 git merge upstream/release/2.x.x
 ```
 
-**Commit and push**
+**Fix any conflicts, commit and push**
 
 * Create a pull request for review
 * Merge into your main branch
@@ -245,6 +255,12 @@ To upgrade your environment details:
 ```bash
 ## IF on kubernetes
 cd <path>/opencrvs-<your-country>-infrastructure
+
+## Moves each inventory file to environments/<environment>/inventory.yml
+## and refreshes the environment lists in the GitHub workflows.
+## environment:init refuses to run until this has been done.
+pnpm environment:upgrade
+
 pnpm environment:init
 ```
 
@@ -272,12 +288,12 @@ Monitor migrations in Kibana using: `tag: migration`
 
 Test your new QA deployment before proceeding!
 
-### Step 5 — Deploy to staging environment
+### Step 5 — Provision & Deploy to staging environment
 
 Repeat the steps used for QA, but for staging environment:
 
 1. Provision
-2. Deploy Dependencies (Kubernetes only)
+2. Deploy Dependencies
 3. Deploy
 
 Monitor migrations in **Observability → Logs** using `tag: migration`.
@@ -308,7 +324,7 @@ Use **Email All Users** to instruct staff to:
 
 <div align="center"><figure><img src="../../.gitbook/assets/Screenshot 2026-06-18 at 17.00.24.png" alt="" width="563"><figcaption><p>Email all users - available to users with the <code>config.update-all</code> scope</p></figcaption></figure></div>
 
-### Step 7 — Deploy to production
+### Step 7 — Provision & Deploy to production
 
 {% hint style="danger" %}
 **Never upgrade production without successfully restoring a backup to staging first.**
@@ -356,20 +372,20 @@ The upgrade marks each place that you must change by hand. It adds a comment tha
 
 The upgrade also formats the TypeScript and JavaScript files that it changes or adds, with the Prettier and the Prettier config of your country configuration. It does not format the other files.
 
-| Change | Done by the upgrade | Do by hand |
-| --- | --- | --- |
-| [Core signs its requests to country config](#core-signs-its-requests-to-country-config) | Sets `auth: 'core'` on the routes that core calls. Adds the "Country config" integration and `getCoreApiToken()`. Marks each read of the token of a request. | Change each read of the token. Sign the requests in your tests. |
-| [The search reindex runs as a job on each deploy](#the-search-reindex-runs-as-a-job-on-each-deploy) | Sets `auth: 'core'` on `/reindex`. Removes the `record.reindex` scope. | Copy the location sync from the template. |
-| [Country config declares its integrations](#country-config-declares-its-integrations-in-get-config-integrations) | Adds `src/api/integration/declared.ts`. Lists the route changes. | Change the routes. Declare your integrations. Give the new credentials to each integration. |
-| [Only users can make integrations](#only-users-can-make-integrations) | Marks each call to `integrations.create`. | Declare the integration instead. |
-| [Records carry `configVersionId`](#records-carry-configversionid) | Adds `configVersionId` to the event documents in your code. | Add it to the event documents that still do not compile. |
-| [The MOSIP client follows the version of core](#the-mosip-client-follows-the-version-of-core) | Sets `@opencrvs/mosip` to the toolkit version. Adds `eventId` to each MOSIP registration payload. | Add `eventId` where the upgrade marks a payload. |
-| [The `incomplete` flag is removed](#the-incomplete-flag-is-removed) | Changes the workqueue queries. Removes the translation of the flag. | Change the other references to the flag. |
-| [Notifications have their own form](#notifications-have-their-own-form-and-core-checks-the-roles-of-notifiers) | Adds the notification forms. Marks the role scopes that break a rule. | Define each empty notification form. Fix the roles. |
-| [Revocation (optional)](#revocation-moving-from-a-custom-action-to-the-core-revoked-status-optional) | Nothing. | All of it, if you move to the core `REVOKED` status. |
-| [Empty every outbox](#before-deploying-step-6) | Nothing. | Tell the users to empty their outbox before the deploy (Step 6). |
-| [Documents are stored in RustFS, not MinIO](#documents-are-stored-in-rustfs-not-minio) | The dependencies chart deploys RustFS. `environment:init` moves the values. | Back up the documents. Keep the MinIO PVC. Move the values if `environment:init` does not manage them. |
-| [Keep the staging restore on one version](#keep-the-staging-restore-on-one-version) | Nothing. | Turn off the staging restore during the upgrade. Turn it on again after the first 2.2 backup of production. |
+| Change                                                                                                                              | Done by the upgrade                                                                                                                                          | Do by hand                                                                                                  |
+| ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
+| [Core signs its requests to country config](version-upgrades.md#core-signs-its-requests-to-country-config)                          | Sets `auth: 'core'` on the routes that core calls. Adds the "Country config" integration and `getCoreApiToken()`. Marks each read of the token of a request. | Change each read of the token. Sign the requests in your tests.                                             |
+| [The search reindex runs as a job on each deploy](version-upgrades.md#the-search-reindex-runs-as-a-job-on-each-deploy)              | Sets `auth: 'core'` on `/reindex`. Removes the `record.reindex` scope.                                                                                       | Copy the location sync from the template.                                                                   |
+| [Country config declares its integrations](version-upgrades.md#country-config-declares-its-integrations-in-get-config-integrations) | Adds `src/api/integration/declared.ts`. Lists the route changes.                                                                                             | Change the routes. Declare your integrations. Give the new credentials to each integration.                 |
+| [Only users can make integrations](version-upgrades.md#only-users-can-make-integrations)                                            | Marks each call to `integrations.create`.                                                                                                                    | Declare the integration instead.                                                                            |
+| [Records carry `configVersionId`](version-upgrades.md#records-carry-configversionid)                                                | Adds `configVersionId` to the event documents in your code.                                                                                                  | Add it to the event documents that still do not compile.                                                    |
+| [The MOSIP client follows the version of core](version-upgrades.md#the-mosip-client-follows-the-version-of-core)                    | Sets `@opencrvs/mosip` to the toolkit version. Adds `eventId` to each MOSIP registration payload.                                                            | Add `eventId` where the upgrade marks a payload.                                                            |
+| [The `incomplete` flag is removed](version-upgrades.md#the-incomplete-flag-is-removed)                                              | Changes the workqueue queries. Removes the translation of the flag.                                                                                          | Change the other references to the flag.                                                                    |
+| [Notifications have their own form](version-upgrades.md#notifications-have-their-own-form-and-core-checks-the-roles-of-notifiers)   | Adds the notification forms. Marks the role scopes that break a rule.                                                                                        | Define each empty notification form. Fix the roles.                                                         |
+| [Revocation (optional)](version-upgrades.md#revocation-moving-from-a-custom-action-to-the-core-revoked-status-optional)             | Nothing.                                                                                                                                                     | All of it, if you move to the core `REVOKED` status.                                                        |
+| [Empty every outbox](version-upgrades.md#before-deploying-step-6)                                                                   | Nothing.                                                                                                                                                     | Tell the users to empty their outbox before the deploy (Step 6).                                            |
+| [Documents are stored in RustFS, not MinIO](version-upgrades.md#documents-are-stored-in-rustfs-not-minio)                           | The dependencies chart deploys RustFS. `environment:init` moves the values.                                                                                  | Back up the documents. Keep the MinIO PVC. Move the values if `environment:init` does not manage them.      |
+| [Keep the staging restore on one version](version-upgrades.md#keep-the-staging-restore-on-one-version)                              | Nothing.                                                                                                                                                     | Turn off the staging restore during the upgrade. Turn it on again after the first 2.2 backup of production. |
 
 ### Before deploying (Step 6)
 
@@ -394,16 +410,16 @@ The `dependencies` chart deploys RustFS in place of MinIO, and the documents ser
 
 **Do by hand:**
 
-1. **Back up the documents before you deploy the dependencies.** After RustFS writes to the volume, going back to MinIO loses the user metadata of the objects that RustFS wrote:
+1.  **Back up the documents before you deploy the dependencies.** After RustFS writes to the volume, going back to MinIO loses the user metadata of the objects that RustFS wrote:
 
-   ```bash
-   kubectl create job --from cronjob/minio-backup minio-backup-manual -n <dependencies namespace>
-   ```
-2. **Keep the PVC of MinIO,** if you use `storage_type: pvc`. Run this before `helm upgrade`, or you can lose all documents:
+    ```bash
+    kubectl create job --from cronjob/minio-backup minio-backup-manual -n <dependencies namespace>
+    ```
+2.  **Keep the PVC of MinIO,** if you use `storage_type: pvc`. Run this before `helm upgrade`, or you can lose all documents:
 
-   ```bash
-   kubectl annotate pvc minio helm.sh/resource-policy=keep -n <dependencies namespace>
-   ```
+    ```bash
+    kubectl annotate pvc minio helm.sh/resource-policy=keep -n <dependencies namespace>
+    ```
 3. **Move the values yourself** if `environment:init` does not manage your environment: rename `minio` to `s3`, set `s3.public_endpoint`, point RustFS at the data of MinIO (`rustfs.host_data_path`, or `rustfs.pvc.name: minio`), and rename the `MINIO_*` variables of the documents service to `S3_*`. See [Migrate from MinIO](https://github.com/opencrvs/opencrvs-core/blob/develop/charts/dependencies/README.md#migrate-from-minio).
 4. **After the deploy, open a few documents** of existing records, and check that the backup job `rustfs-backup` runs.
 
@@ -415,14 +431,14 @@ Staging restores the backup of production every night. During the upgrade, stagi
 
 **Do by hand:**
 
-1. **Before you upgrade staging (Step 5), turn off the restore of staging.** Set `restore.enabled: false` in the `dependencies` values of staging and deploy the dependencies, or suspend the jobs:
+1.  **Before you upgrade staging (Step 5), turn off the restore of staging.** Set `restore.enabled: false` in the `dependencies` values of staging and deploy the dependencies, or suspend the jobs:
 
-   ```bash
-   kubectl patch cronjob postgres-restore -n <staging dependencies namespace> --type merge -p '{"spec":{"suspend":true}}'
-   kubectl patch cronjob minio-restore -n <staging dependencies namespace> --type merge -p '{"spec":{"suspend":true}}'
-   ```
+    ```bash
+    kubectl patch cronjob postgres-restore -n <staging dependencies namespace> --type merge -p '{"spec":{"suspend":true}}'
+    kubectl patch cronjob minio-restore -n <staging dependencies namespace> --type merge -p '{"spec":{"suspend":true}}'
+    ```
 
-   If you suspend the jobs, suspend `rustfs-restore` too after you deploy the dependencies of v2.2. The chart makes this new job, and it is not suspended.
+    If you suspend the jobs, suspend `rustfs-restore` too after you deploy the dependencies of v2.2. The chart makes this new job, and it is not suspended.
 2. **After a restore, rebuild the search index.** A restore copies the database and the documents, but not the search index.
 3. **After you upgrade production (Step 7), wait for its first 2.2 backup,** or make one by hand. Then turn the restore of staging on again. The next restore copies the 2.2 data of production to staging.
 
@@ -441,52 +457,52 @@ Core no longer sends a token with its requests to country config. It signs each 
 
 **Do by hand:**
 
-1. **Change every read of the token of a request from core.** A handler of a request from core no longer gets a token. To find the reads, search your code for `TODO(OpenCRVS 2.2`. Change every read, also when the code does not use the token:
+1.  **Change every read of the token of a request from core.** A handler of a request from core no longer gets a token. To find the reads, search your code for `TODO(OpenCRVS 2.2`. Change every read, also when the code does not use the token:
 
-   * On a route with `auth: 'core'`, `request.auth.artifacts` is not set. So a read of `request.auth.artifacts.token` throws, and the route returns `500`. When this is an action confirmation route, every action that core confirms on it fails.
-   * `request.headers.authorization` is empty. A call to core with it fails with `401`.
+    * On a route with `auth: 'core'`, `request.auth.artifacts` is not set. So a read of `request.auth.artifacts.token` throws, and the route returns `500`. When this is an action confirmation route, every action that core confirms on it fails.
+    * `request.headers.authorization` is empty. A call to core with it fails with `401`.
 
-   To call core, get a token from `getCoreApiToken()` in `src/api/core-api-token.ts`:
+    To call core, get a token from `getCoreApiToken()` in `src/api/core-api-token.ts`:
 
-   ```diff
-   +import { getCoreApiToken } from '@countryconfig/api/core-api-token'
-   ...
-   -  const token = request.auth.artifacts.token as string
-   +  const token = await getCoreApiToken()
-   ```
+    ```diff
+    +import { getCoreApiToken } from '@countryconfig/api/core-api-token'
+    ...
+    -  const token = request.auth.artifacts.token as string
+    +  const token = await getCoreApiToken()
+    ```
 
-   This is the token of the "Country config" integration. It has only the scopes that you give that integration in `INTEGRATIONS`, in `src/api/integration/declared.ts`. By default, it has only `organisation.read-locations`. Add the scopes that your calls to core need. When the code does not call core, remove the read.
+    This is the token of the "Country config" integration. It has only the scopes that you give that integration in `INTEGRATIONS`, in `src/api/integration/declared.ts`. By default, it has only `organisation.read-locations`. Add the scopes that your calls to core need. When the code does not call core, remove the read.
 
-   A check of the credentials of the request, for example of `userType`, no longer works either. On a route with `auth: 'core'`, the credentials hold only the key ID of core. Remove the check: `auth: 'core'` lets only core call the route.
+    A check of the credentials of the request, for example of `userType`, no longer works either. On a route with `auth: 'core'`, the credentials hold only the key ID of core. Remove the check: `auth: 'core'` lets only core call the route.
 
-   If your code logs in as a user to call core, use `getCoreApiToken()` there instead. A system client that a user made on the Integrations page keeps working, so code that gets a token with the client id and secret of such a client needs no change.
+    If your code logs in as a user to call core, use `getCoreApiToken()` there instead. A system client that a user made on the Integrations page keeps working, so code that gets a token with the client id and secret of such a client needs no change.
 2. **Remove `payload: { output: 'stream' }` from each route with `auth: 'core'`.** Such a route cannot use it.
-3. **Sign the requests in your tests.** A test that calls a route with `auth: 'core'` must sign its request. The template does this in `src/tests/core-request.ts` and `src/api/notification/notification.informant.email.test.ts`:
+3.  **Sign the requests in your tests.** A test that calls a route with `auth: 'core'` must sign its request. The template does this in `src/tests/core-request.ts` and `src/api/notification/notification.informant.email.test.ts`:
 
-   ```ts
-   import { createTestCoreKey } from '@opencrvs/toolkit/request-signing'
+    ```ts
+    import { createTestCoreKey } from '@opencrvs/toolkit/request-signing'
 
-   const coreKey = createTestCoreKey()
+    const coreKey = createTestCoreKey()
 
-   // Country config asks no token from auth in the test
-   vi.mock('../core-api-token', () => ({
-     getCoreApiToken: vi.fn().mockResolvedValue('mock-token')
-   }))
+    // Country config asks no token from auth in the test
+    vi.mock('../core-api-token', () => ({
+      getCoreApiToken: vi.fn().mockResolvedValue('mock-token')
+    }))
 
-   beforeEach(async () => {
-     // Country config reads the public key of core when the server starts
-     vi.spyOn(global, 'fetch').mockResolvedValue(
-       new Response(JSON.stringify(coreKey.jwks))
-     )
-     server = await createServer()
-   })
+    beforeEach(async () => {
+      // Country config reads the public key of core when the server starts
+      vi.spyOn(global, 'fetch').mockResolvedValue(
+        new Response(JSON.stringify(coreKey.jwks))
+      )
+      server = await createServer()
+    })
 
-   it('confirms the action', async () => {
-     const response = await server.server.inject(
-       coreKey.request('POST', '/trigger/events/birth/actions/DECLARE', event)
-     )
-   })
-   ```
+    it('confirms the action', async () => {
+      const response = await server.server.inject(
+        coreKey.request('POST', '/trigger/events/birth/actions/DECLARE', event)
+      )
+    })
+    ```
 4. **Check the endpoints.** Start your country config and run `npx @opencrvs/toolkit verify-endpoints`. The `/config/*` endpoints must reject a request that core did not sign.
 
 #### The search reindex runs as a job on each deploy
@@ -504,12 +520,12 @@ The reindex of the search index now runs as a job in the `ocrvs-events` image. T
 
 **Do by hand:**
 
-* **The location sync of `/reindex`.** In the reference configuration, `/reindex` also copies the locations into the analytics database. Before v2.2, it called core with the token of the incoming request. This token is gone (see [Core signs its requests to country config](#core-signs-its-requests-to-country-config)), so the sync fails, and `/reindex` returns `500` for each batch. Copy `startLocationSync()`, `syncLocations()` and their state from `src/index.ts` of the [country configuration template](https://github.com/opencrvs/opencrvs-core/blob/develop/packages/countryconfig-template/src/index.ts), and call `startLocationSync()` from the action confirmation hook:
+* **The location sync of `/reindex`.** In the reference configuration, `/reindex` also copies the locations into the analytics database. Before v2.2, it called core with the token of the incoming request. This token is gone (see [Core signs its requests to country config](version-upgrades.md#core-signs-its-requests-to-country-config)), so the sync fails, and `/reindex` returns `500` for each batch. Copy `startLocationSync()`, `syncLocations()` and their state from `src/index.ts` of the [country configuration template](https://github.com/opencrvs/opencrvs-core/blob/develop/packages/countryconfig-template/src/index.ts), and call `startLocationSync()` from the action confirmation hook:
   * `syncLocations()` gets its own token from `getCoreApiToken()`.
   * After an action, country config syncs the locations in the background, at most once each hour. The action does not wait for the sync, and a failed sync does not fail the action.
   * Before v2.2, only `/reindex` wrote the locations, so the Location filter of the dashboards was empty in a new environment. Now an action fills it.
 * **Your changes to the old reindex.** The job does not use `assets/elasticsearch/reindex.sh` or the `ocrvs-utilities` image. If you changed `reindex.sh` or `.github/workflows/reindex.yml`, move your changes to the new job.
-* **When the hook is off.** If you set `elasticsearch.reindex_enabled` to `false`, no deploy reindexes. Run the reindex yourself after the upgrade, because v2.2 changes what the search index stores (see [The `incomplete` flag is removed](#the-incomplete-flag-is-removed)).
+* **When the hook is off.** If you set `elasticsearch.reindex_enabled` to `false`, no deploy reindexes. Run the reindex yourself after the upgrade, because v2.2 changes what the search index stores (see [The `incomplete` flag is removed](version-upgrades.md#the-incomplete-flag-is-removed)).
 
 Only one reindex can run at a time. A second reindex stops with an error and does not change the index.
 
@@ -530,7 +546,7 @@ Events no longer calls `/trigger/system/ready`, and the integration creator toke
 * Delete `src/api/integration/handler.ts`, which has the old `systemReadyHandler`. The upgrade does not delete it.
 * Remove `EVENTS_URL` from `src/environment.ts` and `src/constants.ts` if nothing else uses it.
 * In your infrastructure repository (Step 3), run `pnpm environment:init` again. Give the names of your integrations other than country config, for example `MOSIP`. The script writes them to the `integrations` list in the values of the `opencrvs-services` chart. On the first deploy, the chart makes the Secret of each integration.
-* Give the new credentials to each integration. See [Existing integrations get new credentials](#existing-integrations-get-new-credentials).
+* Give the new credentials to each integration. See [Existing integrations get new credentials](version-upgrades.md#existing-integrations-get-new-credentials).
 
 ##### Existing integrations get new credentials
 
@@ -620,7 +636,7 @@ Each record stores the id of the configuration version that it was created under
 
 * Change each other reference that the upgrade lists.
 
-The search index must be rebuilt after the upgrade. The reindex job of the deploy does it (see [The search reindex runs as a job on each deploy](#the-search-reindex-runs-as-a-job-on-each-deploy)).
+The search index must be rebuilt after the upgrade. The reindex job of the deploy does it (see [The search reindex runs as a job on each deploy](version-upgrades.md#the-search-reindex-runs-as-a-job-on-each-deploy)).
 
 #### Notifications have their own form, and core checks the roles of notifiers
 
@@ -638,37 +654,37 @@ Before v2.2, a user with `record.notify` filled in the declaration form. In v2.2
 
 **Do by hand:**
 
-* Define each empty notification form. See [Define the notification form](#define-the-notification-form).
-* Fix each role that breaks a rule. See [Check the roles of notifiers](#check-the-roles-of-notifiers).
+* Define each empty notification form. See [Define the notification form](version-upgrades.md#define-the-notification-form).
+* Fix each role that breaks a rule. See [Check the roles of notifiers](version-upgrades.md#check-the-roles-of-notifiers).
 * When you remove `record.notify` from a role, remove the `NOTIFY` action of each event that no role notifies any more. The upgrade added the `NOTIFY` actions for the roles as they were before your change.
 
 ##### Define the notification form
 
 For each `NOTIFY` action that the upgrade added, do one of these:
 
-1. **Define a notification form of your own.** Put in it only the fields that a notifier fills in. Each field must also be in the declaration form, with the same type. When the record is declared, the values of the notification pre-fill the declaration form. A notification is rejected when a required field of the notification form is empty. For an example, see the birth notification form of the [country configuration template](https://github.com/opencrvs/opencrvs-core/blob/develop/packages/countryconfig-template/src/events/birth/forms/notificationForm.ts).
+1.  **Define a notification form of your own.** Put in it only the fields that a notifier fills in. Each field must also be in the declaration form, with the same type. When the record is declared, the values of the notification pre-fill the declaration form. A notification is rejected when a required field of the notification form is empty. For an example, see the birth notification form of the [country configuration template](https://github.com/opencrvs/opencrvs-core/blob/develop/packages/countryconfig-template/src/events/birth/forms/notificationForm.ts).
 
-   ```ts
-   {
-     type: ActionType.NOTIFY,
-     label: { ... },
-     notificationForm: BIRTH_NOTIFICATION_FORM,
-     review: {
-       title: { ... },
-       fields: []
-     }
-   }
-   ```
-2. **Use a copy of the declaration form.** `toNotificationForm()` and `toNotificationReview()` copy the form and the review page of the `DECLARE` action. Every field of the copy is optional, so a notifier can send an incomplete record, as in v2.1. A value that the notifier gives must still pass the validations of its field. The copy leaves out the validations of address fields and field groups, because these validations reject an incomplete value.
+    ```ts
+    {
+      type: ActionType.NOTIFY,
+      label: { ... },
+      notificationForm: BIRTH_NOTIFICATION_FORM,
+      review: {
+        title: { ... },
+        fields: []
+      }
+    }
+    ```
+2.  **Use a copy of the declaration form.** `toNotificationForm()` and `toNotificationReview()` copy the form and the review page of the `DECLARE` action. Every field of the copy is optional, so a notifier can send an incomplete record, as in v2.1. A value that the notifier gives must still pass the validations of its field. The copy leaves out the validations of address fields and field groups, because these validations reject an incomplete value.
 
-   ```ts
-   {
-     type: ActionType.NOTIFY,
-     label: { ... },
-     notificationForm: toNotificationForm(BIRTH_DECLARATION_FORM),
-     review: toNotificationReview(BIRTH_DECLARATION_REVIEW)
-   }
-   ```
+    ```ts
+    {
+      type: ActionType.NOTIFY,
+      label: { ... },
+      notificationForm: toNotificationForm(BIRTH_DECLARATION_FORM),
+      review: toNotificationReview(BIRTH_DECLARATION_REVIEW)
+    }
+    ```
 
 The review page holds the data that only the notifier gives, for example the signature of the notifier. Core keeps these values on the `NOTIFY` action. When the record is declared, the review fields that are also on the review page of the `DECLARE` action are pre-filled.
 
@@ -677,11 +693,11 @@ The review page holds the data that only the notifier gives, for example the sig
 Core rejects a role that breaks one of these rules:
 
 * A role must not hold `record.notify` and `record.declare` for the same event. Remove one of the two scopes for that event.
-* A role that holds `record.notify` for an event must not hold a `record.edit` that can match `DECLARED` records of that event. A `record.edit` without the `status` option matches records of every status. Limit it to `NOTIFIED` records:
+*   A role that holds `record.notify` for an event must not hold a `record.edit` that can match `DECLARED` records of that event. A `record.edit` without the `status` option matches records of every status. Limit it to `NOTIFIED` records:
 
-  ```ts
-  { type: 'record.edit', options: { placeOfEvent: 'location', status: ['NOTIFIED'] } }
-  ```
+    ```ts
+    { type: 'record.edit', options: { placeOfEvent: 'location', status: ['NOTIFIED'] } }
+    ```
 * Each event that a role holds `record.notify` for must have a `NOTIFY` action.
 * Each event in a scope must be an event in your configuration.
 
