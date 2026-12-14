@@ -39,4 +39,4 @@ The provision script then runs the common tasks (users, updates, tools and `fail
 
 1. Commit the changes and push them to GitHub.
 2. Run the provision script. See [Provisioning servers](../../deploy-set-up-a-server-hosted-environment/provisioning-servers/README.md).
-3. Go back to [Order of the steps](README.md#order-of-the-steps) and continue with the next step.
+3. Go back to [Configuration steps](README.md#configuration-steps) and continue with the next step.

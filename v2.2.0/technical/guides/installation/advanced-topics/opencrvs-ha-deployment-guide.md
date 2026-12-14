@@ -1,2 +1,0 @@
-# OpenCRVS HA deployment guide
-
