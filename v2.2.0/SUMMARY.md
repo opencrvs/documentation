@@ -174,8 +174,6 @@
         * [OpenCRVS services chart configuration](technical/guides/installation/advanced-topics/opencrvs-ha-configuration-guide/opencrvs-deployment-ha.md)
         * [Disaster recovery](technical/guides/installation/advanced-topics/opencrvs-ha-configuration-guide/disaster-recovery.md)
         * [Network policy for the data store pods](technical/guides/installation/advanced-topics/opencrvs-ha-configuration-guide/network-policy-ha.md)
-        * [PoC test results](technical/guides/installation/advanced-topics/opencrvs-ha-configuration-guide/poc-test-results.md)
-        * [Clevis and Tang for the data disk (assessment)](technical/guides/installation/advanced-topics/opencrvs-ha-configuration-guide/clevis-tang-assessment.md)
   * [Configuration](technical/guides/configuration/README.md)
     * [Administrative hierarchy](technical/guides/configuration/administrative-hierarchy/README.md)
       * [Administrative areas](technical/guides/configuration/administrative-hierarchy/administrative-areas.md)
