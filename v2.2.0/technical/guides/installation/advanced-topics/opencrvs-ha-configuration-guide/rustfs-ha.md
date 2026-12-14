@@ -201,7 +201,7 @@ spec:
 kubectl apply -f rustfs-route.yaml
 ```
 
-The `opencrvs-services` chart signs presigned URLs for `s3.public_endpoint`. Its default is `https://rustfs.<domain>`, so you do not need to set it. **\[TODO]** Add the RustFS console route (`rustfs-console.<domain>`, port 3536) if the operators use the console, and restrict it with the admin allowlist (see [IP Allowlisting](ip-allowlisting.md)).
+The `opencrvs-services` chart signs presigned URLs for `s3.public_endpoint`. Its default is `https://rustfs.<domain>`, so you do not need to set it. **\[TODO]** Add the RustFS console route (`rustfs-console.<domain>`, port 3536) if the operators use the console, and restrict it with the admin allowlist (see [IP Allowlisting](../ip-allowlisting.md)).
 
 
 #### Backup configuration

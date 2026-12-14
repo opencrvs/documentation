@@ -6,7 +6,7 @@
 | --------------------------------------- | ---------------------------------------------------------------------- | --------------------------------------------- | ---------------------------------------------------- |
 | Postgres (all OpenCRVS databases)       | CloudNativePG with the Barman Cloud plugin: base backups and a continuous WAL archive | S3 bucket `postgres`                          | 30 days (chart value)                                |
 | Documents (RustFS, bucket `ocrvs`)      | Copy job (`rclone`) to the backup server                               | S3 bucket `documents`                         | **\[TODO]** Decide                                   |
-| Elasticsearch                           | Optional: snapshots to S3. The default recovery is the [Reindexing](../opencrvs-maintenance-tasks/reindexing.md) job. | S3 bucket `elasticsearch`                     | **\[TODO]** Decide                                   |
+| Elasticsearch                           | Optional: snapshots to S3. The default recovery is the [Reindexing](../../opencrvs-maintenance-tasks/reindexing.md) job. | S3 bucket `elasticsearch`                     | **\[TODO]** Decide                                   |
 | Redis (Valkey)                          | No backup | -                                             | -                                                    |
 
 Notes:
@@ -225,7 +225,7 @@ The certificate is self-signed, so each client trusts this exact file. After a r
 
 * The config map `backup-server-ca` in `$NS_S3` (the documents). See [Use HTTPS to the backup server](rustfs-ha.md#use-https-to-the-backup-server).
 * The secret `backup-server-ca` in `$NS_PG` (Postgres). See [Use HTTPS to the backup server](cloudnative-pg.md#use-https-to-the-backup-server).
-* The secret `es-backup-truststore` in `$NS_ES` (the snapshots of Elasticsearch). See [Use HTTPS to the backup server](opencrvs-ha-deployment-guide.md#use-https-to-the-backup-server).
+* The secret `es-backup-truststore` in `$NS_ES` (the snapshots of Elasticsearch). See [Use HTTPS to the backup server](elasticsearch-ha.md#use-https-to-the-backup-server).
 * The file of the option `--ca-bundle` of `rc`.
 {% endhint %}
 

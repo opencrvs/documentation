@@ -370,7 +370,7 @@ A restore creates a **new** cluster from the backup. The PoC restored into a clu
     ```
 3. Check the data (for example the number of rows in the main tables).
 4. To use the restored cluster for OpenCRVS, do one of these. **\[TODO]** Write the exact steps and test them:
-   * Run the [disaster recovery steps](opencrvs-ha-deployment-guide.md#3.8-disaster-recovery-order). They replace the failed cluster by a new HA cluster with the name `postgres`.
+   * Run the [disaster recovery steps](disaster-recovery.md). They replace the failed cluster by a new HA cluster with the name `postgres`.
    * Point `postgres.host` in the services chart to `postgres-restore-rw` for a test.
 
 **\[CHECK]** After a restore, the passwords of the database roles are the passwords from the backup. The new cluster has its own secrets. Confirm that the OpenCRVS secrets (`postgres-ha-admin-user`, `postgres-opencrvs-users`, `postgres-urls`) still match the roles in the restored database.

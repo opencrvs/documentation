@@ -19,6 +19,6 @@ Add the network policies by hand after the installation works. Allow this traffi
 
 Change the default-deny policy in `$NS_DEPS` to private, the monitoring pods in that namespace need egress to `$NS_ES`.
 
-See also [Kubernetes Network Policy](kubernetes-network-policy.md).
+See also [Kubernetes Network Policy](../kubernetes-network-policy.md).
 
 Follow official documentation on how to write network policy [TODO: add link]
