@@ -18,6 +18,8 @@ layout:
     visible: true
   actions:
     visible: true
+  anchors:
+    visible: true
 ---
 
 # Version upgrades
@@ -158,6 +160,8 @@ These checks ensure your infrastructure is healthy, backups are reliable, and up
 
 Read the notes for the version you are upgrading to, for example [#version-specific-notes-for-2.1](version-upgrades.md#version-specific-notes-for-2.1 "mention"), and the [release notes](../../releases/release-notes.md). They list the manual steps that the automated upgrade does not do for you.
 
+
+
 ### Step 2 — Update code and test locally
 
 The complexity of this step depends on the level of customisation in your country configuration.
@@ -173,22 +177,52 @@ pnpm install
 
 You now have the target OpenCRVS release code locally.
 
+
+
+**Yarn to pnpm**
+
+In this version we migrated from yarn to [pnpm](https://pnpm.io/)
+
+```bash
+## If you use nvm and need to install or switch to Node.js 22
+## nvm install 22
+## nvm use 22
+
+## Install or update Corepack and enable the pnpm command
+npm install --global corepack@latest
+corepack enable pnpm
+```
+
+
+
 **Update your country configuration fork**
 
 ```bash
 cd <path>/opencrvs-<your-country>
 
-## Stop tilt
-# Data (users, records, etc) will persist while upgrade
-# If you keep Tilt running while upgrade, there is a chance to wipe
-# your local database
+## Stop OpenCRVS or tilt if it is running.
+## If you keep OpenCRVS running while upgrading, there is a chance you will
+## wipe your local database contianing local development test data
 tilt down
 
 ## Create a temporary upgrade branch
 git checkout -b upgrade-v<target-version>
 
+## Convert from yarn to pnpm. Clear the old Yarn package-manager pin, if present
+npm pkg delete packageManager
+
+## Download pnpm 10 and import the existing Yarn lockfile
+corepack pnpm@latest-10 import
+git rm yarn.lock
+
+## Pin the exact pnpm version in package.json and install dependencies
+corepack use pnpm@latest-10
+
+## Verify that the generated lockfile supports a frozen install
+pnpm install --frozen-lockfile
+
 ## Upgrade the toolkit package version to the target version
-yarn add @opencrvs/toolkit@2.x.x --exact
+pnpm add @opencrvs/toolkit@2.x.x --save-exact
 
 ## Run codemod tool, which upgrades your countryconfig to support v2.1
 ## If you are still on Docker Swarm (instead of kubernetes), use the --docker-swarm flag!
@@ -196,19 +230,25 @@ yarn add @opencrvs/toolkit@2.x.x --exact
 ## Otherwise the upgrade lists what is left in /infrastructure and asks before
 ## deleting it, in favour of a separate infrastructure repository.
 ## Pass --remove-infrastructure to delete it without asking.
-yarn opencrvs upgrade [--docker-swarm | --remove-infrastructure]
+pnpm opencrvs upgrade [--docker-swarm | --remove-infrastructure]
 
-## At this point you might run in to merge conflicts under the /infrastructure directory.
+## At this point you might run in to merge conflicts
 ## Now is the time to fix these!
 
 ## Update npm dependencies
-yarn --force
+pnpm install --force
+## pnpm 10 skips some packages’ build scripts (esbuild, ssh2) and asks you to run pnpm approve-builds.
+## Once approved, you may need to run pnpm install --force again
 
 ## Finally, we recommend autoformatting your code
-yarn prettier --write src/
+pnpm prettier --write src/
 ## If you are still on Docker Swarm (instead of kubernetes):
-yarn prettier --write infrastructure/
+pnpm prettier --write infrastructure/
 ```
+
+**Fix any conflicts**
+
+The upgrade command will have attempted to resolve conflicts but there may be locations where it was not possible to do so automatically.
 
 **Run locally**
 
@@ -217,6 +257,12 @@ Start OpenCRVS locally. Database migrations will run automatically.
 **Test thoroughly**
 
 Verify all key flows, integrations, and customisations before proceeding.
+
+**Commit and push**
+
+* Create a pull request for review
+* Merge into your main branch
+* A new Docker image will be automatically built and pushed.
 
 **Updating infrastructure repository** (only for users on kubernetes)
 
@@ -239,16 +285,14 @@ git checkout -b upgrade-v<target-version>
 git merge upstream/release/2.x.x
 ```
 
-**Commit and push**
+**Fix any conflicts, commit and push**
 
 * Create a pull request for review
 * Merge into your main branch
 
-A new Docker image will be automatically built and pushed.
-
 ### Step 3 — Update GitHub environments
 
-Back up all existing secrets and variables before making changes.
+Ensure that you have a back up of all existing secrets and variables in your password manager, before making changes.
 
 Each release may introduce:
 
@@ -261,10 +305,15 @@ To upgrade your environment details:
 ```bash
 ## IF on docker swarm
 cd <path>/opencrvs-<your-country>
-yarn environment:init
 
 ## IF on kubernetes
 cd <path>/opencrvs-<your-country>-infrastructure
+
+## Moves each inventory file to environments/<environment>/inventory.yml
+## and refreshes the environment lists in the GitHub workflows.
+## environment:init refuses to run until this has been done.
+pnpm environment:upgrade
+
 pnpm environment:init
 ```
 
@@ -274,7 +323,7 @@ The script will:
 * Generate new values where required
 * Ask before overwriting existing values (**do not overwrite production secrets**)
 
-### Step 4 — Deploy to QA environment
+### Step 4 — Provision & Deploy to QA environment
 
 1. Run the **Provision** GitHub Action:
    1. Go to **Actions** in your repository
@@ -292,7 +341,7 @@ Monitor migrations in Kibana using: `tag: migration`
 
 Test your new QA deployment before proceeding!
 
-### Step 5 — Deploy to staging environment
+### Step 5 — Provision & Deploy to staging environment
 
 Repeat the steps used for QA, but for staging environment:
 
@@ -328,7 +377,7 @@ Use **Email All Users** to instruct staff to:
 
 <div align="center"><figure><img src="../../.gitbook/assets/Screenshot 2026-06-18 at 17.00.24.png" alt="" width="563"><figcaption><p>Email all users - available to users with the <code>config.update-all</code> scope</p></figcaption></figure></div>
 
-### Step 7 — Deploy to production
+### Step 7 — Provision & Deploy to production
 
 {% hint style="danger" %}
 **Never upgrade production without successfully restoring a backup to staging first.**
@@ -372,7 +421,7 @@ Upgrading from v2.0.x needs nothing here: your data was migrated during the v2.0
 
 ### Country configuration (Step 2)
 
-`npx @opencrvs/toolkit upgrade` (run as `yarn opencrvs upgrade` above) makes these changes for you. Review each one in the diff:
+`npx @opencrvs/toolkit upgrade` (run as `pnpm opencrvs upgrade` above) makes these changes for you. Review each one in the diff:
 
 * Removes the Sentry wiring (`SENTRY_DSN`, the `hapi-sentry` plugin and its types).
 * Renames user and system trigger routes from `/triggers/...` to `/trigger/...`. It lists any reference it could not rewrite, for example a path built at runtime. Rename those by hand.
