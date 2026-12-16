@@ -67,7 +67,7 @@ Findings:
 * The chart ports are 9000 and 9001, and OpenCRVS uses 3535 and 3536. The liveness probe port is fixed to 9000, so you must override it.
 * A change of the config map does not restart the pods.
 * The services are `rustfs-svc` and `rustfs-headless`. The values `s3.host`, the ingress and the public endpoint must change.
-* The `rsync` backup type of the `dependencies` chart copies the data directory of one pod. This pod holds only parts of each object, so it does not make a usable backup. Use a copy over the S3 API.
+* The `differential` backup type of the `dependencies` chart copies the data directory of one pod. This pod holds only parts of each object, so it does not make a usable backup. Use a copy over the S3 API.
 * A 64 KiB object used about 33 KiB on each drive, so the overhead is about 1.5 times. This is an inference from the file sizes.
 * There is no in-place change from 1 pod to erasure coding. A migration is a copy.
 
