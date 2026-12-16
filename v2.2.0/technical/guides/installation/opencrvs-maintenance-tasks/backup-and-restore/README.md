@@ -48,7 +48,7 @@ Following backup types are supported by data stores:
   * `differential` : Differential backup between last full backup. Backup is performed at instance (cluster) level by `pgBackRest` tool. Database credentials are replaced with credentials from backup server at restore time. By default weekly full and daily differential backups are made.
 * RustFS:
   * `dump`: (Default) Full filesystem copy clone archived and encrypted on daily basics.
-  * `differential`: Full filesystem copy mirrored on remote backup server folder with rsync.
+  * `differential`: Full filesystem copy mirrored on remote backup server folder with rclone. The content and the names of the files are encrypted with the backup encryption key.
 
 Please check helm chart documentation and `values.yaml` for more information about available configuration options. Backup schedule and backup types.
 
@@ -101,7 +101,7 @@ total 124
 -rw-r--r-- 1 backup backup 33040 Feb  5 01:00 postgres_backup_2026-02-05.tar.gz.enc
 ```
 
-Differential backups are stored uncompressed on the backup server and are not organized into date-based directories.
+Differential backups are stored uncompressed on the backup server and are not organized into date-based directories. The differential backup of RustFS is encrypted with rclone, so the files on the backup server have encrypted names and content.
 
 For PostgreSQL, differential backups are managed by `pgBackRest`. The only configurable option is the destination directory.
 
