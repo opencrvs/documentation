@@ -381,6 +381,7 @@ The upgrade also formats the TypeScript and JavaScript files that it changes or 
 | [Records carry `configVersionId`](version-upgrades.md#records-carry-configversionid)                                                | Adds `configVersionId` to the event documents in your code.                                                                                                  | Add it to the event documents that still do not compile.                                                    |
 | [The MOSIP client follows the version of core](version-upgrades.md#the-mosip-client-follows-the-version-of-core)                    | Sets `@opencrvs/mosip` to the toolkit version. Adds `eventId` to each MOSIP registration payload.                                                            | Add `eventId` where the upgrade marks a payload.                                                            |
 | [The `incomplete` flag is removed](version-upgrades.md#the-incomplete-flag-is-removed)                                              | Changes the workqueue queries. Removes the translation of the flag.                                                                                          | Change the other references to the flag.                                                                    |
+| [Action icons must be names from the icon list](version-upgrades.md#action-icons-must-be-names-from-the-icon-list)                  | Removes each unknown action icon and lists it.                                                                                                               | Pick an icon from `AvailableIcons`, if you want one.                                                        |
 | [Notifications have their own form](version-upgrades.md#notifications-have-their-own-form-and-core-checks-the-roles-of-notifiers)   | Adds the notification forms. Marks the role scopes that break a rule.                                                                                        | Define each empty notification form. Fix the roles.                                                         |
 | [Revocation (optional)](version-upgrades.md#revocation-moving-from-a-custom-action-to-the-core-revoked-status-optional)             | Nothing.                                                                                                                                                     | All of it, if you move to the core `REVOKED` status.                                                        |
 | [Empty every outbox](version-upgrades.md#before-deploying-step-6)                                                                   | Nothing.                                                                                                                                                     | Tell the users to empty their outbox before the deploy (Step 6).                                            |
@@ -637,6 +638,19 @@ Each record stores the id of the configuration version that it was created under
 * Change each other reference that the upgrade lists.
 
 The search index must be rebuilt after the upgrade. The reindex job of the deploy does it (see [The search reindex runs as a job on each deploy](version-upgrades.md#the-search-reindex-runs-as-a-job-on-each-deploy)).
+
+#### Action icons must be names from the icon list
+
+The `icon` of an action must now be a name from `AvailableIcons`. Import it from `@opencrvs/toolkit/events`. Before, core accepted any name and showed the default icon for an unknown name. Now an unknown name stops the event configuration from loading.
+
+**Done by the upgrade:**
+
+* It removes each action `icon` that is not in `AvailableIcons`. The action then shows the default icon, as in v2.1.
+* It lists each icon that it removes.
+
+**Do by hand:**
+
+* For each icon that the upgrade lists, pick a name from `AvailableIcons` if you do not want the default icon.
 
 #### Notifications have their own form, and core checks the roles of notifiers
 
