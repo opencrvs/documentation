@@ -50,6 +50,10 @@ After connecting to the server via SSH, use `kubectl` or `k9s` to manage and tro
 
 ## Use kubectl from your laptop
 
+{% hint style="info" %}
+The certificate in your kubeconfig is valid for one year. Copy the kubeconfig from the server again at least once a year, and after the cluster certificates are renewed. An expired copy fails with `Unauthorized` or `certificate has expired`, see [Troubleshooting](#troubleshooting).
+{% endhint %}
+
 ### Copy kubeconfig from the server
 
 Copy the Kubernetes `kubeconfig` file from the server to your laptop:
@@ -140,6 +144,125 @@ Check Kubernetes API permissions:
 ```bash
 kubectl auth can-i get pods
 ```
+
+## Troubleshooting
+
+### kubectl fails with "Unauthorized" or "certificate has expired"
+
+Kubernetes certificates are valid for one year. When the certificate that `kubectl` uses expires, commands fail with an error such as:
+
+```
+error: You must be logged in to the server (Unauthorized)
+```
+
+```
+Unable to connect to the server: tls: failed to verify certificate: x509: certificate has expired or is not yet valid
+```
+
+The exact message depends on the `kubectl` version and on which certificate expired. If the cluster certificates have expired, the deploy workflow also fails in the `Sync GitHub env to Kubernetes` job with the second error, or waits in the queue because no self-hosted runner is online.
+
+#### Find out which certificate expired
+
+Check the expiry date of the certificate in your local kubeconfig. A date in the past means your local copy has expired:
+
+```bash
+kubectl config view --raw --minify -o jsonpath='{.users[0].user.client-certificate-data}' | base64 -d | openssl x509 -noout -enddate
+```
+
+Then connect to the server over SSH and run `kubectl get nodes`:
+
+* If it works, the cluster is fine and only your local copy is out of date. Continue with [Fix 1](#fix-1-copy-a-fresh-kubeconfig).
+* If it fails with the same error, the cluster certificates have expired. Continue with [Fix 2](#fix-2-renew-the-cluster-certificates).
+
+#### Fix 1: Copy a fresh kubeconfig
+
+Provisioning keeps the kubeconfig on the server up to date, but it cannot update the copies on laptops. Copy the file from the server again, as described in [Copy kubeconfig from the server](#copy-kubeconfig-from-the-server), then:
+
+* If you replaced your default kubeconfig (Option 1), repeat Option 1 with the new file.
+* If you merged it (Option 2), list the new file **first**. When the same cluster, user or context name is in both files, `kubectl` uses the first one, so listing the old file first keeps the expired certificate.
+
+```bash
+cp ~/.kube/config ~/.kube/config.$(date +%F)
+KUBECONFIG=/tmp/kubeconfig:~/.kube/config kubectl config view --merge --flatten > /tmp/merged.kubeconfig
+mv /tmp/merged.kubeconfig ~/.kube/config
+```
+
+Verify the access:
+
+```bash
+kubectl get namespaces
+```
+
+#### Fix 2: Renew the cluster certificates
+
+Check the expiry dates on the control-plane node:
+
+```bash
+sudo kubeadm certs check-expiration
+```
+
+The warning `Error reading configuration from the Cluster. Falling back to default configuration` is expected while the API server certificate has expired.
+
+{% hint style="info" %}
+Automatic renewal is available from infrastructure release 2.1.5. On earlier releases, renew the certificates manually.
+{% endhint %}
+
+**Automatic renewal.** In GitHub, run the **Provision environment** action for the environment with the tag `updates`. It renews the Kubernetes certificates that have expired or expire within 90 days (`kube_certs_renew_before_days` in `infrastructure/server-setup/group_vars/all.yml`), restarts the control plane and the kubelet, refreshes the kubeconfig of the provisioning user on the server, and re-issues the kubeconfig of every user whose certificate expires soon.
+
+{% hint style="warning" %}
+The Kubernetes API is unavailable while the control plane restarts. Do not start a deployment until the run has finished.
+{% endhint %}
+
+**Manual renewal.** Run these commands on the control-plane node. First, back up the configuration and renew the certificates:
+
+```bash
+sudo cp -a /etc/kubernetes /root/kubernetes-backup-$(date +%F)
+
+if sudo test -f /root/kubeadm-config.yaml; then
+  sudo kubeadm certs renew all --config /root/kubeadm-config.yaml
+else
+  sudo kubeadm certs renew all
+fi
+
+sudo kubeadm certs check-expiration
+```
+
+Every certificate should now expire in about one year. The control plane only loads the new certificates after a restart. Moving the static pod manifests out and back makes the kubelet recreate the pods:
+
+{% hint style="warning" %}
+Run the whole move inside `sudo sh -c '...'`. Your user cannot read `/root`, so a plain `sudo mv /root/manifests-tmp/*.yaml ...` fails because the glob does not expand. The manifests then stay out of place and the control plane stays down.
+{% endhint %}
+
+```bash
+sudo sh -c 'mkdir -p /root/manifests-tmp && mv /etc/kubernetes/manifests/*.yaml /root/manifests-tmp/ && sleep 30 && mv /root/manifests-tmp/*.yaml /etc/kubernetes/manifests/'
+sudo ls /etc/kubernetes/manifests/
+sudo systemctl restart kubelet
+```
+
+The listing must show `etcd.yaml`, `kube-apiserver.yaml`, `kube-controller-manager.yaml` and `kube-scheduler.yaml`. Wait a minute, then refresh the kubeconfig of your server user and verify the cluster:
+
+```bash
+mkdir -p ~/.kube && sudo cp /etc/kubernetes/admin.conf ~/.kube/config && sudo chown $(id -u):$(id -g) ~/.kube/config
+kubectl get nodes
+kubectl get pods -n kube-system
+```
+
+The kubelet client certificate rotates on its own. Check that it is still valid:
+
+```bash
+sudo openssl x509 -noout -enddate -in /var/lib/kubelet/pki/kubelet-client-current.pem
+```
+
+If it has expired as well, `kubeadm certs renew` does not fix it and it has to be issued again separately.
+
+The kubeconfig files of the other users are signed separately and are not renewed by `kubeadm`. Run the **Provision environment** action with the tag `users` to issue them again.
+
+After any renewal, every user must copy the kubeconfig from the server again, see [Fix 1](#fix-1-copy-a-fresh-kubeconfig).
+
+#### Prevent the expiry
+
+* Run the **Provision environment** action with the tag `updates` at least every three months. It renews only certificates that expire within 90 days, so one run in that period is needed before they expire.
+* Copy your local kubeconfig from the server again after every renewal, and at least once a year.
 
 ## Links
 
