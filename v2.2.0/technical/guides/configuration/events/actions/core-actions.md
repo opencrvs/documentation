@@ -267,6 +267,8 @@ Example 2: `PRINT_CERTIFICATE` configures complete form with two fields:
 
 Every core action accepts the base keys `label`, `icon`, `conditionals` and `flags`. The actions that open a confirmation dialog also accept `dialogCopy`, the text at the top of the dialog. Each action type resolves to its own configuration entry. When an action has no entry in `actions`, OpenCRVS uses its built-in label and icon.
 
+The `icon` of an action must be a name from the list of available icons (`AvailableIcons` in `packages/commons/src/icons.ts`). An unknown icon name stops the event configuration from loading. `opencrvs upgrade` removes each unknown action icon, so that the action shows the default icon.
+
 | Action                                                                                                         | Configurable keys                                                                                   |
 | -------------------------------------------------------------------------------------------------------------- | --------------------------------------------------------------------------------------------------- |
 | `DELETE`, `MARK_AS_DUPLICATE`, `MARK_AS_NOT_DUPLICATE`, `APPROVE_CORRECTION`, `REJECT_CORRECTION`, `UNARCHIVE` | `label`, `icon`, `conditionals`, `flags` (`UNARCHIVE` also accepts `dialogCopy`)                  |
