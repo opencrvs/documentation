@@ -147,6 +147,25 @@ For environments with PII data script will ask you to answer additional question
 
 <figure><img src="../../../../../.gitbook/assets/image (9).png" alt=""><figcaption><p>Configure production environment with required approval</p></figcaption></figure>
 
+#### End-to-end (E2E) tests
+
+For environments without PII data (development, QA and custom environments with the "no PII data" purpose) the script asks whether to run end-to-end tests after every deployment: `? Would you like to configure e2e tests for this environment?`. The tests are the Playwright tests of your country configuration repository. The **Run E2E tests** workflow runs them against the environment after the post-deploy validation of **Deploy OpenCRVS**, and the tests **create test records**. The script does not offer e2e tests for staging and production.
+
+If you answer yes, the script asks for:
+
+* `COUNTRYCONFIG_REPOSITORY`: Your country configuration repository, as a GitHub URL or `owner/repository`, for example `https://github.com/opencrvs/opencrvs-farajaland`. This variable is defined at repository level.
+* `COUNTRYCONFIG_READ_TOKEN`: The token the workflow uses to check out that repository. The answer is required. This secret is defined at repository level. Create a fine-grained GitHub token with read-only **Contents** access to the country configuration repository only, and paste it here. GitHub doesn't allow you to fetch secret values so, for an existing secret, the script only asks whether to update it.
+
+{% hint style="warning" %}
+Do not reuse your `GH_TOKEN` for `COUNTRYCONFIG_READ_TOKEN`. The workflow runs code from the country configuration repository, the Playwright tests and the packages installed with `pnpm install` or `yarn install`, so the token it holds must only be able to read that repository. The **Run E2E tests** workflow fails with a hint when the secret is not set.
+{% endhint %}
+
+{% hint style="info" %}
+E2E tests usually sign in with the fixed 2FA code `000000`, which is only accepted when 2FA is disabled. The script warns you when you enable e2e tests on an environment with 2FA enabled.
+{% endhint %}
+
+The script stores `E2E_ENABLED=true` as an environment variable. To switch e2e tests off for an environment, run the script again and answer no.
+
 #### Docker Hub
 
 The script will ask for your Dockerhub credentials or skip if they already exist. GitHub doesn't allow you to fetch secret values so you will not be able to check the current value, only updating the value is possible.
