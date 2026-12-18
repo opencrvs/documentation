@@ -21,6 +21,7 @@
     * [Business Rules](functional/markdown/events/business-rules.md)
     * [Forms](functional/markdown/events/forms.md)
     * [UINs](functional/markdown/events/uins.md)
+    * [Versioning](functional/markdown/events/versioning.md)
   * [Records](functional/markdown/records/README.md)
     * [Statuses](functional/markdown/records/statuses.md)
     * [Flags](functional/markdown/records/flags.md)
