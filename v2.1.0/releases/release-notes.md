@@ -66,6 +66,26 @@ Read [#version-specific-notes-for-2.1](../technical/guides/version-upgrades.md#v
 * The data seed job validates all seed data before writing anything.
 * ...and many bug fixes, listed in the core changelog.
 
+#### v2.1.5
+
+##### Bug fixes
+
+- The "Kubernetes Pods" view of the Kibana Infrastructure inventory shows the pods again. Dropped the `kubernetes.pod.uid` field from Filebeat and metricbeat `drop_fields` list, which this view needs. [#14620](https://github.com/opencrvs/opencrvs-core/pull/14620)
+- `npx @opencrvs/toolkit upgrade` now sets `version` and `@opencrvs/toolkit` in your `package.json` to the toolkit version it runs from, points scripts at `assets/` instead of `infrastructure/`, and removes scripts whose file no longer exists, such as `snapshot`, `port-forward` and `environment:init` [#14382](https://github.com/opencrvs/opencrvs-core/issues/14382)
+- Without `--docker-swarm`, `npx @opencrvs/toolkit upgrade` now deletes what is left in `infrastructure/` once you confirm, as it said it would. Pass `--remove-infrastructure` to delete without asking. Files git does not track are never deleted [#14382](https://github.com/opencrvs/opencrvs-core/issues/14382)
+- `opencrvs environment` messages and the files it generates now say `pnpm environment:init` and `pnpm environment:users` instead of `yarn`, which fails in the infrastructure repository because it is set up for pnpm [#14382](https://github.com/opencrvs/opencrvs-core/issues/14382)
+- Tilt now forwards the ports of PostgreSQL (5432), Elasticsearch (9200), Redis (6379) and MinIO (3535 and 3536) to `localhost` while it runs, so a database client can connect without `kubectl port-forward`. Run `npx @opencrvs/toolkit upgrade` to get the new `tilt/common.tilt` in an existing country configuration. [#14687](https://github.com/opencrvs/opencrvs-core/pull/14687)
+- Store the signature that an administrator attaches when they create a user. Before, the client did not upload the file, and the user was saved with a path to a file that did not exist. Other sessions showed a broken image on the "Edit details" page of the user and on certificates. Now the user editor chooses the id of the new user, uploads the signature to `users/<id>/`, and sends the id to `user.create`. `user.create` accepts an optional `id`, and rejects the request if the signature file does not exist yet. Users that were created with a signature before this fix have no stored file, so an administrator must add their signature again. To find these users: `SELECT id FROM app.users WHERE signature_path LIKE 'users/tmp-%';` [#14350](https://github.com/opencrvs/opencrvs-core/issues/14350)
+- A record that was declared on time no longer becomes a late registration when a registrar validates, registers or corrects it after the deadline. Date rules could only compare with today. Now they can also compare with the date of an action on the record, for example `field('child.dob').isAfter().days(365).beforeAction(event.firstAction(ActionType.NOTIFY, ActionType.DECLARE))`. Use `event.firstAction(...)` or `event.lastAction(...)` with one or more action types, and `.beforeAction(...)` or `.afterAction(...)` after `isAfter().days(n)` or `isBefore().days(n)`. Only accepted actions count. Until a matching action exists, the rule compares with today. To get this behaviour, replace `.inPast()` with `.beforeAction(...)` in your late registration rules. [#14329](https://github.com/opencrvs/opencrvs-core/issues/14329)
+- A time field, such as time of birth or time of death, no longer fills in a time when the user leaves it empty. Before, leaving the empty hour box set it to `01` (or `00` in 24-hour format), and the form saved `01:00` or `00:00` with no error. Now the empty box stays empty, and a required time field shows the "Required" error. If the user clears or does not complete a time, the form value is empty. The form does not keep the old time. [#14690](https://github.com/opencrvs/opencrvs-core/issues/14690)
+- The events service no longer runs the code of a `customClientValidator` from the country configuration. Only the browser runs this code. On the server the check counts as passed, in field validations and in action conditionals. Before, the service ran the code in its own process, and a validator that returned `false` or threw an error could block an action that the form allowed. If your country configuration needs the server to enforce a check, move the check to an action confirmation endpoint. Do not use a `customClientValidator` in a SHOW or ENABLE conditional of a field or a page. The server and the browser then disagree about the field, and the server can reject a declaration that the form accepts. [#14665](https://github.com/opencrvs/opencrvs-core/issues/14665)
+
+##### Improvements
+
+- Add an alert when a server needs a restart
+
+**Core changelog:** [**https://github.com/opencrvs/opencrvs-core/blob/v2.1.5/CHANGELOG.md#215**](https://github.com/opencrvs/opencrvs-core/blob/v2.1.5/CHANGELOG.md#215)
+
 ***
 
 ### v2.0
