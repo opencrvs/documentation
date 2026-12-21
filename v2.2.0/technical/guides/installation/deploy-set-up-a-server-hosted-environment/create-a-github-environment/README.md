@@ -67,7 +67,6 @@ The `pnpm environment:*` scripts in the infrastructure repository run the `openc
 | `pnpm environment:upgrade`          | `opencrvs environment upgrade`        | Upgrade the repository layout of existing environments to the current version (see below)                 |
 | `pnpm environment:users`            | `opencrvs environment users`          | Manage SSH users in the Ansible inventory, see [SSH access](../../advanced-topics/ssh-access.md)          |
 | `pnpm environment:update-workflows` | `opencrvs environment update-workflows` | Refresh the "Target environment" dropdown in all GitHub Actions workflows from the `environments/` folder |
-| `pnpm environment:swarm-to-k8s`     | `opencrvs environment swarm-to-k8s`   | Used by the Docker Swarm to Kubernetes migration                                                          |
 
 {% hint style="warning" %}
 **Upgrading from v2.0?** Ansible inventory files have moved from `infrastructure/server-setup/inventory/<environment name>.yml` to `environments/<environment name>/inventory.yml`, so each environment is self-contained in its own folder. `pnpm environment:init` refuses to run while the old layout exists. Run `pnpm environment:upgrade` once first: it moves every inventory file to its new location and updates the environment lists in the workflows.
