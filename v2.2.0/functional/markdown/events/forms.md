@@ -52,12 +52,12 @@ Each form has a small set of core properties that control how it behaves.
   * Pages and fields can be shown or hidden based on:
     * Values of other fields (for example, show spouse details only if "Married").
     * User role or scope (for example, hide fields for the Health Official).
-      *   _Role-scoped form shape:_ Role-based conditional visibility is a workflow design tool, not just a convenience feature. A single form definition can present materially different experiences to different actors: a health facility clerk sees 5 fields and submits a Notification; a Registration Agent using the same form sees 20 fields and submits a full Declaration.
+      *   _Role-scoped form shape:_ Role-based conditional visibility is a workflow design tool, not just a convenience feature. A single form definition can present materially different experiences to different actors: for example by hiding sensitive sections from some roles. Notifications no longer work this way: the Notify action has its own notification form instead of a shortened version of the declaration form (see Notification form below).
 
           Role-scoped form shape and action scopes compose:
 
-          * A role with `record.notify` scope and a shortened form (mandatory registration fields hidden) can submit what they have captured — Notify accepts incomplete data and produces a Notified record for follow-up.
-          * A role with `record.declare` scope and the full form can submit a complete declaration — Declare requires all mandatory fields before the button is enabled.
+          * A role with `record.notify` scope fills in the notification form, a shorter form configured for notifiers such as a health facility clerk. Notify accepts data that is incomplete for a declaration, but the notification form's own required fields must be complete. It produces a Notified record for follow-up.
+          * A role with `record.declare` scope fills in the full declaration form and can submit a complete declaration — Declare requires all mandatory fields before the button is enabled. When a notified record is declared, the declaration form opens pre-filled with the values captured in the notification.
 
           A user with `record.notify` for an event type fills in the notification form in a separate notify flow (also when editing a notified record), while the declare flow requires `record.declare`. A role should hold only one of the two scopes for an event type.
 * **Validations**
@@ -73,6 +73,17 @@ Each form has a small set of core properties that control how it behaves.
   * ~~Mark sensitive fields that require special handling (for example, visibility restricted to certain roles).~~
 * **Flags**
   * Configure flags to be added or removed based on form conditions (for example, late registration, requires senior approval, requires health attestation).
+*   **Notification form**
+
+    * The Notify action has its own form, separate from the declaration form. Countries use it to collect the smaller set of details that a notifier, such as a health facility clerk, usually has when the event is first reported.
+    * **Fields:**&#x45;very field on the notification form must also appear on the declaration form, as the same type of field. Details that belong only to the notification, such as the notifier's signature, are collected on the notify review page or in the confirmation dialog and are saved with the notification.
+    * **Required fields:** A notification can be submitted only when the notification form's required fields are complete. It does not have to meet the declaration form's requirements.
+    * **Pre-filling the declaration:** When someone declares a notified record, the declaration form opens with the values already captured in the notification, so they don't have to enter them again. Fields that appear on both the notify and declare review pages are pre-filled too.
+    * **Drafts:** A notifier can save an unfinished notification as a draft and return to it later. Notification drafts appear in **My drafts** alongside declaration drafts, and opening one returns the user to the notify flow. The record keeps its current status until the notification is submitted. Submitting it removes the draft. A user can have only one draft per record, so they can't have a notification draft and a declaration draft for the same record at the same time.
+
+    For how to configure the notification form (`notificationForm`, `review`, and the `toNotificationForm` helper), see [Core actions](https://documentation.opencrvs.org/v2.2/technical/guides/configuration/events/actions/core-actions).
+
+
 
 ***
 
