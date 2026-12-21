@@ -42,10 +42,10 @@ The following core statuses are used by OpenCRVS to support standard registratio
   * A saved declaration that has not yet been submitted.
   * Data can still be edited freely by the user who is preparing the declaration.
 * **Notified**
-  * A declaration submitted with **incomplete** information.
-  * Often used when a notifier (for example, health facility) captures partial data for follow-up by a Registration Agent.
+  * A notification submitted with all the information the **notification form** requires, but not yet everything needed for a full declaration.
+  * Often used when a notifier (for example, health facility) captures the details they have, for a Registration Agent to complete later.
 * **Declared**
-  * A declaration submitted with all **required** information.
+  * A declaration submitted with all the information the **declaration form** requires.
   * Ready for validation, duplicate review, and potential registration.
 * **Archived**
   * A notified or declared declaration that is no longer being processed.
@@ -53,9 +53,12 @@ The following core statuses are used by OpenCRVS to support standard registratio
 * **Registered**
   * The event has been formally registered according to law.
   * A registration number is assigned and certificates can be issued.
+* **Revoked**
+  * A registration that has been cancelled, for example because it was made in error or is a fraudulent duplicate.
+  * Can be reinstated, which makes the record Registered again.
 
 {% hint style="info" %}
-Record statuses **“Registered (inactive)”** or **“Revoked”** are not currently supported. They can ben configured as a record **flag**, so the core status remains Registered while flags express that the registration is inactive or revoked.
+Record statuses **“Registered (inactive)”**&#x69;s not currently supported. They can ben configured as a record **flag**, so the core status remains Registered while flags express that the registration is inactive .
 {% endhint %}
 
 ***
@@ -70,6 +73,8 @@ Records move through statuses in a predictable order:
    1. **Archived** — declaration is no longer in process (for example, duplicate, abandoned).
 4. **Registered** — declaration has been validated and registered.
 
+&#x20;       a. **Revoked** — the registration has been cancelled (for example, made in error or a fraudulent duplicate). It can be reinstated, which returns it to Registered.
+
 This flow can vary by event type and country policy (for example, some countries may not allow incomplete declarations to be submit therefore the Notified status is not required).
 
 _(Insert status flow diagram or screenshot here)_
@@ -83,6 +88,8 @@ Core record actions (see the **Actions** page) are responsible for moving a reco
 * **Archive** ⇒ sets status to **Archived**.
 * **Unarchive** ⇒ restores status to whatever it was before the record was archived.
 * **Register** ⇒ sets status to **Registered**.
+* **Revoke** ⇒ sets status of a Registered record to Revoked.
+* **Reinstate** ⇒ sets status of a Revoked record back to Registered.
 
 Custom actions **do not** change status directly. Instead, they can add or remove **flags** and capture additional metadata while the record remains in the same status.
 
@@ -97,6 +104,7 @@ Other core actions and custom actions can be mapped to and controlled be the rec
 | Declared   | Edit, Validate, Reject, Archive, Approve, Escalate, Register, Mark as duplicate / not duplicate |
 | Archived   | Unarchive                                                                                       |
 | Registered | Correct, Print, Issue Verifiable Credential, Revoke                                             |
+| Revoke     | Reinstate                                                                                       |
 
 The exact set of actions will vary by country and event type, but the **status model remains the same**, providing a stable backbone for workflows.
 
