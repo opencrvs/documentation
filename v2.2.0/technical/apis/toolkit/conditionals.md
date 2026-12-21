@@ -6,6 +6,8 @@ description: >-
 
 # Conditionals
 
+OpenCRVS evaluates conditionals against a conditional context, which it turns into these parameters: `$form`, `$status`, `$flags`, `$now`, `$online`, `$event`, `$user` and `$leafAdminStructureLocationIds`. In 2.2 the context is typed and `ValidatorContext` is renamed to `ConditionalContext`. The context types, for example `ActionFormConditionalContext` and `EventConditionalContext`, are exported from `@opencrvs/toolkit/events`.
+
 #### `field` (conditionals)
 
 Entry point for building conditions on a form field's value.
