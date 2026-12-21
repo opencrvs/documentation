@@ -133,9 +133,32 @@ The available chain steps for `.isBefore()` and `.isAfter()`:
 
 `event.firstAction(type, ...)` and `event.lastAction(type, ...)` take one or more action types. They select the date of the first or the last accepted action that matches. For a custom action, pass `{ type: ActionType.CUSTOM, customActionType: 'NAME' }`. If the action was accepted asynchronously, the date of the original request is used. Until a matching action exists, the comparison uses today's date.
 
+#### Example: late registration
+
+A late registration rule written with `.inPast()` compares with today, so a record declared on time becomes late if it is validated, registered or corrected after the deadline. An action anchor keeps the result the same for the life of the record:
+
 ```ts
-// Child date of birth is more than 30 days before the first DECLARE action
+// Before: changes as time passes
+field('child.dob').isAfter().days(30).inPast()
+
+// After: fixed to the date of the first declaration
 field('child.dob').isAfter().days(30).beforeAction(event.firstAction(ActionType.DECLARE))
+```
+
+Choose the anchor that matches your country's law: `ActionType.NOTIFY`, `ActionType.DECLARE`, `ActionType.REGISTER`, or a custom action such as `{ type: ActionType.CUSTOM, customActionType: 'LHO_APPROVED' }`.
+
+**Example — a birth is on time if it was notified within 30 days.** Include `DECLARE` too, so records that were declared without being notified first also get a fixed date:
+
+```ts
+const LATE_REGISTRATION_ANCHOR = event.firstAction(ActionType.NOTIFY, ActionType.DECLARE)
+
+{
+  type: ConditionalType.SHOW,
+  // Show the "reason for late registration" field
+  conditional: not(
+    field('child.dob').isAfter().days(30).beforeAction(LATE_REGISTRATION_ANCHOR)
+  )
+}
 ```
 
 ## User conditionals
