@@ -77,6 +77,18 @@ The examples below illustrate the kinds of rules that can be configured. The exa
 * Permit direct corrections by a Registrar in defined scenarios.
 * Require senior approval for sensitive corrections (for example, changing a child’s date of birth).
 
+##### 3.5 Late registration rules
+
+* Set a time limit for reporting an event (for example, a birth must be declared within one year).
+* Choose the step that must happen within the time limit, based on what the law says (for example, the first notification, the first declaration, or approval by a local health official).
+* Keep a record on time once it has reached that step on time, even if it later waits in a queue, gets corrected, or takes a while to be registered.
+* Check a record against today's date while it hasn't reached that step yet (for example, while a declaration is still a draft).
+* Require extra documents or senior approval for records that are late.
+
+For example, if births must be declared within one year, a child born on 21 November 2025 and declared on 20 November 2026 is on time, even if the registration happens on 23 November 2026.
+
+For how to set this up in configuration, see [Conditionals](https://documentation.opencrvs.org/v2.2/technical/guides/configuration/events/conditionals).
+
 ***
 
 ### 4. From legislation to configuration
@@ -89,3 +101,4 @@ In practice, configuring business rules in OpenCRVS involves:
 4. **Testing and iteration** — validating that real cases behave as expected.
 
 This approach allows countries to encode their civil registration laws into OpenCRVS in a transparent, testable way, while still benefiting from a common product foundation.
+
