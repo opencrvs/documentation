@@ -17,6 +17,8 @@ layout:
     visible: true
   actions:
     visible: true
+  anchors:
+    visible: true
 ---
 
 # Actions
@@ -97,26 +99,28 @@ Core record actions are maintained by OpenCRVS to support standard civil registr
 
 #### Core record actions
 
-| Action                                           | Description                                         | Required status    | Required flag        |
-| ------------------------------------------------ | --------------------------------------------------- | ------------------ | -------------------- |
-| Create                                           | Create an event record                              | -                  |                      |
-| Update                                           | Update a draft declaration                          | Draft              |                      |
-| Notify                                           | Submit an incomplete declaration for follow-up      | Draft              | —                    |
-| Declare                                          | Submit a completed declaration                      | Draft, Notified    | —                    |
-| Mark as duplicate                                | Mark a declaration as a duplicate during review     | Declared           | Potential duplicate  |
-| Mark not a duplicate                             | Confirm a declaration is not a duplicate            | Declared           | Potential duplicate  |
-| Archive                                          | Archive a declaration                               | Notified, Declared | —                    |
-| Unarchive                                        | Restore an archived record to its pre-archive status | Archived          | —                    |
-| Reject                                           | Reject a declared or validated record               | Notified, Declared | —                    |
-| Edit → Declare with edits or Register with edits | Edit notification or declaration data during review | Notified, Declared | —                    |
-| Register                                         | Finalise and register a declaration                 | Declared           | —                    |
-| Request correction                               | Flag a registered record for correction             | Registered         | —                    |
-| Review correction request                        | Review a submitted correction request               | Registered         | Correction requested |
-| → Reject correction                              | Reject a correction request                         | Registered         | Correction requested |
-| → Approve correction                             | Approve a correction request                        | Registered         | Correction requested |
-| Print                                            | Generate and issue a certified copy                 | Registered         | —                    |
-| Assign                                           | Assign the record to yourself                       | Any                | —                    |
-| Unassign                                         | Release or change record assignment                 | Any                | —                    |
+| Action                                           | Description                                                                                                                              | Required status    | Required flag        |
+| ------------------------------------------------ | ---------------------------------------------------------------------------------------------------------------------------------------- | ------------------ | -------------------- |
+| Create                                           | Create an event record                                                                                                                   | -                  |                      |
+| Update                                           | Update a draft declaration                                                                                                               | Draft              |                      |
+| Notify                                           | Submit a notification using the event's notification form, for follow-up. Only the notification form's required fields must be complete. | Draft              | —                    |
+| Declare                                          | Submit a completed declaration                                                                                                           | Draft, Notified    | —                    |
+| Mark as duplicate                                | Mark a declaration as a duplicate during review                                                                                          | Declared           | Potential duplicate  |
+| Mark not a duplicate                             | Confirm a declaration is not a duplicate                                                                                                 | Declared           | Potential duplicate  |
+| Archive                                          | Archive a declaration                                                                                                                    | Notified, Declared | —                    |
+| Unarchive                                        | Restore an archived record to its pre-archive status                                                                                     | Archived           | —                    |
+| Reject                                           | Reject a declared or validated record                                                                                                    | Notified, Declared | —                    |
+| Edit → Declare with edits or Register with edits | Edit notification or declaration data during review                                                                                      | Notified, Declared | —                    |
+| Register                                         | Finalise and register a declaration                                                                                                      | Declared           | —                    |
+| Request correction                               | Flag a registered record for correction                                                                                                  | Registered         | —                    |
+| Review correction request                        | Review a submitted correction request                                                                                                    | Registered         | Correction requested |
+| → Reject correction                              | Reject a correction request                                                                                                              | Registered         | Correction requested |
+| → Approve correction                             | Approve a correction request                                                                                                             | Registered         | Correction requested |
+| Print                                            | Generate and issue a certified copy                                                                                                      | Registered         | —                    |
+| Revoke                                           | Cancel a registration                                                                                                                    | Registered         | —                    |
+| Reinstate                                        | Restore a revoked registration                                                                                                           | Revoked            | —                    |
+| Assign                                           | Assign the record to yourself                                                                                                            | Any                | —                    |
+| Unassign                                         | Release or change record assignment                                                                                                      | Any                | —                    |
 
 #### Configurable flags on core actions
 
@@ -143,13 +147,14 @@ Every core action shown to users — including Assign, Unassign, Delete, Mark as
 
 The table below summarises which actions are available at each stage of the record lifecycle.
 
-| Record status | Available actions                                                                  |
-| ------------- | ---------------------------------------------------------------------------------- |
-| Draft         | Update, Notify, Declare                                                            |
-| Notified      | Assign, Unassign, Declare, Edit, Archive, Reject                                   |
-| Declared      | Assign, Unassign, Archive, Reject, Edit, Mark duplicate, Mark not a duplicate      |
-| Archived      | Assign, Unassign, Unarchive                                                        |
-| Registered    | Assign, Unassign, Request correction, Approve correction, Reject correction, Print |
+| Record status | Available actions                                                                          |
+| ------------- | ------------------------------------------------------------------------------------------ |
+| Draft         | Update, Notify, Declare                                                                    |
+| Notified      | Assign, Unassign, Declare, Edit, Archive, Reject                                           |
+| Declared      | Assign, Unassign, Archive, Reject, Edit, Mark duplicate, Mark not a duplicate              |
+| Archived      | Assign, Unassign, Unarchive                                                                |
+| Registered    | Assign, Unassign, Request correction, Approve correction, Reject correction, Print, Revoke |
+| Revoke        | Reinstate                                                                                  |
 
 ***
 
