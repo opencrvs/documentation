@@ -16,8 +16,6 @@ Audit information is used to:
 * Demonstrate **compliance** with laws and policies during audits or reviews.
 * Inform **management and quality improvement**, by highlighting patterns such as high rejection rates or repeated corrections.
 
-
-
 ***
 
 ### 2. Feature overview
@@ -52,6 +50,10 @@ The **record audit** shows the full history of actions performed on a specific e
 * **User role** — which role they held at the time (for example, Registrar, Registration Agent).
 * **User location** — the location (office) associated with the user.
 
+Entries are listed with the **most recent action first**, so users can see the latest activity on a record without scrolling to the bottom.
+
+<figure><img src="../../../.gitbook/assets/newest audit.png" alt=""><figcaption></figcaption></figure>
+
 Additional audit details based on the action include:
 
 * **Annotations / metadata** — additional data captured in the action form (for example, reason for rejection, correction details).
@@ -61,7 +63,7 @@ For offline working, the **action timestamp** reflects the moment the user trigg
 #### Core record audit actions:
 
 * **Created** — a declaration was created.
-* **Notified** — an incomplete declaration was submitted.
+* **Notified** — a notification was submitted with the information required by the notification form.
 * **Declared** — a complete declaration was submitted.
 * **Edited** — a declaration was edited (notified, declared or registered with edits).
 * **Rejected** — a declaration was rejected and sent back for updates.
@@ -76,6 +78,8 @@ For offline working, the **action timestamp** reflects the moment the user trigg
 * **Correction rejected** — a correction request was rejected.
 * **Correction approved** — a correction request was approved and the correction finalised.
 * **Corrected** — a registered record was corrected.
+* **Revoked** — a registration was revoked (cancelled).
+* **Reinstated** — a revoked registration was reinstated and the record is Registered again.
 * **Viewed** — a record was viewed by a user (where tracked).
 * **Assigned** — a record was assigned to a user.
 * **Unassigned** — a record was unassigned from a user.
@@ -99,7 +103,6 @@ The **User Audit** provides a **complete, chronological history of activity rela
 * **Logged out** — user logged out.
 * **Username reminder requested** — a username reminder was triggered.
 * **Password changed** — the user changed their password.
-* **Profile updated ??!?** — the user’s account details were edited (for example name, phone, email, role, office, or device assignment)
 
 These entries provide a clear audit trail of when the user accessed the system, what administrative changes were made to their account and which event records they worked on. Together, this ensures accountability, supports investigations, and helps maintain secure system operations.
 
@@ -113,7 +116,7 @@ For users with the scope to create and update other users. Their user audit log 
 
 * **Created user** — a new user account was created.
 * **Edited user details** — user details (such as role, location, contact information) were updated.
-* **Username name reminder sent** — a username reminder was sent for a user
+* **Username reminder sent** — a username reminder was sent for a user
 * **Password reset**— a user password was reset
 * **Deactivated user** — a user’s access to OpenCRVS was revoked.
 * **Reactivated user** — a previously deactivated user’s access was restored.
