@@ -17,6 +17,8 @@ layout:
     visible: true
   actions:
     visible: true
+  anchors:
+    visible: true
 ---
 
 # Users
@@ -122,21 +124,31 @@ Where:
 
 Each core scope in this table maps **directly to a core record action**. If a role does not have the scope, the corresponding action is not available in the UI, regardless of status, flags, or workqueues. The table shows the default intent; implementers still control where each scope applies via `event=`.
 
-| Scope (action)            | Enables                                                                               |
-| ------------------------- | ------------------------------------------------------------------------------------- |
-| `record.search`           | Use quick search / advanced search to find records.                                   |
-| `record.read`             | Open and view record details (non‑mutating).                                          |
-| `record.create`           | Start a new declaration from the event form                                           |
-| `record.notify`           | Notify (submit an incomplete declaration) using the notification form. A role holding `record.notify` for an event type only gets the notify flow for it, so a role should hold either `record.notify` or `record.declare`, not both. |
-| `record.declare`          | Declare (submit a complete declaration)                                               |
-| `record.edit`             | Edit a notified or declared record                                                    |
-| `record.reject`           | Reject a declared record                                                              |
-| `record.archive`          | Archive a declared record                                                             |
-| `record.unarchive`        | Restore an archived record to its pre-archive status                                  |
-| `record.review-duplicate` | Review and decide on potential duplicates (Mark as duplicate / Mark not a duplicate). |
-| `record.register`         | Register a record                                                                     |
-| `record.print`            | Print certified copies of a registered record                                         |
-| `record.correct`          | Correct a registered record                                                           |
+| Scope (action)                | Enables                                                                                                                                                                                                                               |
+| ----------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| `record.search`               | Use quick search / advanced search to find records.                                                                                                                                                                                   |
+| `record.read`                 | Open and view record details (non‑mutating).                                                                                                                                                                                          |
+| `record.create`               | Start a new declaration from the event form                                                                                                                                                                                           |
+| `record.notify`               | Notify (submit an incomplete declaration) using the notification form. A role holding `record.notify` for an event type only gets the notify flow for it, so a role should hold either `record.notify` or `record.declare`, not both. |
+| `record.declare`              | Declare (submit a complete declaration)                                                                                                                                                                                               |
+| `record.edit`                 | Edit a notified or declared record                                                                                                                                                                                                    |
+| `record.reject`               | Reject a declared record                                                                                                                                                                                                              |
+| `record.archive`              | Archive a declared record                                                                                                                                                                                                             |
+| `record.unarchive`            | Restore an archived record to its pre-archive status                                                                                                                                                                                  |
+| `record.review-duplicate`     | Review and decide on potential duplicates (Mark as duplicate / Mark not a duplicate).                                                                                                                                                 |
+| `record.register`             | Register a record                                                                                                                                                                                                                     |
+| `record.print`                | Print certified copies of a registered record                                                                                                                                                                                         |
+| `record.correct`              | Correct a registered record                                                                                                                                                                                                           |
+| record.revoke-registration    | Revoke a registered record                                                                                                                                                                                                            |
+| record.reinstate-registration | Reinstate a revoked record                                                                                                                                                                                                            |
+
+##### Scope combinations that are not allowed
+
+Some scopes can't be given to the same role for the same event type, because together they would let a user skip a step in the workflow. OpenCRVS checks for these when the country configuration is loaded and won't start until they are fixed:
+
+* **Notify and Declare:** A role can have `record.notify` or `record.declare`, but not both.
+* **Notify and editing declared records:** A role with `record.notify` can't also edit Declared records. Its `record.edit` scope must be limited to Notified records.
+* **Notify without a notification form:** A role can't have `record.notify` for an event type that doesn't have a Notify action configured.
 
 #### 4.3 Custom scopes
 
@@ -227,8 +239,8 @@ OpenCRVS also provides system-level actions for managing user accounts themselve
 
 #### Location management
 
-| Scope           | Enables                                                                                                                                     |
-| --------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
+| Scope           | Enables                                                                                                                                            |
+| --------------- | -------------------------------------------------------------------------------------------------------------------------------------------------- |
 | `location.edit` | Create, rename, recode, inactivate and schedule changes to locations and administrative areas through the location API. No role has it by default. |
 
 See [Lifecycle & Versioning](administrative-structure/lifecycle-and-versioning.md).
