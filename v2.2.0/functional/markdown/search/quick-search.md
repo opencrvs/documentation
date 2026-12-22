@@ -29,6 +29,7 @@ Quick search is:
 * **Identifier-first** — optimised for exact or normalised matches on a small number of fields.
 * **Predictable** — the same input returns the same results for a given user and configuration.
 * **Secure** — always filtered by scopes and jurisdiction.
+* **Works across form versions**—  Quick search covers the searchable fields of every version of an event's form, so records created under older versions are still found.
 
 ***
 
@@ -77,7 +78,7 @@ To learn more about users scopes please refer to Users, Jurisdictions
 
 ***
 
-### 5. Worked example configuration
+### 4. Worked example configuration
 
 Below is an example configuration for quick search for birth records.
 
@@ -97,7 +98,7 @@ Users can quickly search for birth records based on names of individuals in the 
 
 ***
 
-### 6. Relationship to advanced search
+### 5. Relationship to advanced search
 
 Quick search and advanced search are complementary:
 

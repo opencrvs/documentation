@@ -17,6 +17,8 @@ layout:
     visible: true
   actions:
     visible: true
+  anchors:
+    visible: true
 ---
 
 # Offline working
@@ -53,6 +55,7 @@ With offline working, OpenCRVS supports:
 * **Accurate audit timelines** based on the time actions were taken on the device, not when they synced.
 * **Conflict prevention** through record assignment and unassignment rules.
 * Reliable workflows in **low-connectivity or intermittently connected environments**.
+* **Location data kept on the device:** The app keeps a copy of the country's locations and administrative areas (for example, offices, health facilities and districts) on the device, so they can be used in forms while offline. The first time, the app downloads the full list. After that, it downloads only locations that have been added or changed, which keeps data use low in areas with poor or expensive connectivity.
 
 Offline working is:
 
@@ -132,4 +135,3 @@ Important characteristics:
 * This ensures that the audit timeline accurately reflects **when actions actually occurred**, even if a user was offline for one or more days.
 
 For further detail on how this is represented in the data model and audit trails, see the **Record data** and **Audit** documentation pages.
-

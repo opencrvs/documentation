@@ -67,6 +67,22 @@ Access to search (quick search and advanced search) is controlled by **search sc
 
 To learn more about users scopes please refer to Users, Jurisdictions
 
+##### Searching records created under different form versions
+
+When a country changes an event's form (see Versioning), records created under older versions stay searchable alongside newer ones.
+
+* **One search covers all versions:** A search finds matching records whichever version of the form they were created under.
+* **Labels come from the latest version:** The search form, filters and result columns use the labels from the most recent version that has the field.
+* **Removed fields stay searchable:** If a field was removed in a newer version, it can still be searched, and records that have it will still be found.
+* **Renamed or split fields need linking:** If a field is renamed or split (for example, "Father's name" split into first name and surname), the country must link the old and new fields in the search configuration. Otherwise, a search on the new field won't find older records.
+* **Field types can't change on searched fields:** A field that is used in search or duplicate checks must keep the same type (for example, text or number) in every version. The configuration is rejected if it doesn't.
+* **Saved searches:** If a saved or shared search link includes a value that no longer fits the search form, that value is dropped and the user sees a message that some search criteria no longer apply.
+
+**Known limits**
+
+* The search form doesn't show which fields apply only to older records.
+* There is no filter to search by form version.
+
 ***
 
 ### 4. Worked example
