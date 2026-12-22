@@ -30,6 +30,7 @@
     * [Verifiable Credentials](functional/markdown/records/verifiable-credentials.md)
     * [Audit](functional/markdown/records/audit.md)
     * [Sealed Records](functional/markdown/records/sealed-records.md)
+    * [Documents](functional/markdown/records/documents.md)
   * [Workflows](functional/markdown/workflows/README.md)
     * [Administrative structure](functional/markdown/workflows/administrative-structure/README.md)
       * [Lifecycle & Versioning](functional/markdown/workflows/administrative-structure/lifecycle-and-versioning.md)
