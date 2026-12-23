@@ -386,6 +386,7 @@ The upgrade also formats the TypeScript and JavaScript files that it changes or 
 | [Revocation (optional)](version-upgrades.md#revocation-moving-from-a-custom-action-to-the-core-revoked-status-optional)             | Nothing.                                                                                                                                                     | All of it, if you move to the core `REVOKED` status.                                                        |
 | [Empty every outbox](version-upgrades.md#before-deploying-step-6)                                                                   | Nothing.                                                                                                                                                     | Tell the users to empty their outbox before the deploy (Step 6).                                            |
 | [Documents are stored in RustFS, not MinIO](version-upgrades.md#documents-are-stored-in-rustfs-not-minio)                           | The dependencies chart deploys RustFS. `environment:init` moves the values.                                                                                  | Back up the documents. Keep the MinIO PVC. Move the values if `environment:init` does not manage them.      |
+| [Backups use a new number of encryption iterations](version-upgrades.md#backups-use-a-new-number-of-encryption-iterations)          | The dependencies chart makes new `dump` backups with 600000 iterations.                                                                                      | Set `BACKUP_ENCRYPTED_ITER` to restore a backup from before 2.2. Update your own decrypt commands.          |
 | [Keep the staging restore on one version](version-upgrades.md#keep-the-staging-restore-on-one-version)                              | Nothing.                                                                                                                                                     | Turn off the staging restore during the upgrade. Turn it on again after the first 2.2 backup of production. |
 
 ### Before deploying (Step 6)
@@ -423,6 +424,17 @@ The `dependencies` chart deploys RustFS in place of MinIO, and the documents ser
     ```
 3. **Move the values yourself** if `environment:init` does not manage your environment: rename `minio` to `s3`, set `s3.public_endpoint`, point RustFS at the data of MinIO (`rustfs.host_data_path`, or `rustfs.pvc.name: minio`), and rename the `MINIO_*` variables of the documents service to `S3_*`. See [Migrate from MinIO](https://github.com/opencrvs/opencrvs-core/blob/develop/charts/dependencies/README.md#migrate-from-minio).
 4. **After the deploy, open a few documents** of existing records, and check that the backup job `rustfs-backup` runs.
+
+#### Backups use a new number of encryption iterations
+
+The `dump` backups of PostgreSQL and RustFS derive the encryption key with 600000 PBKDF2 iterations. Before, they used 10000, the default of OpenSSL. A restore must use the same number as the backup.
+
+**Done by the upgrade:** The `dependencies` chart makes and restores `dump` backups with 600000 iterations.
+
+**Do by hand:**
+
+* To restore a backup from before 2.2, for example the last backup before the upgrade, follow [Restore a backup from before 2.2](installation/opencrvs-maintenance-tasks/backup-and-restore/manual-restore-disaster-recovery.md#restore-a-backup-from-before-2.2).
+* If you decrypt backups with your own `openssl` commands, add `-iter 600000` for backups from 2.2.
 
 #### Keep the staging restore on one version
 

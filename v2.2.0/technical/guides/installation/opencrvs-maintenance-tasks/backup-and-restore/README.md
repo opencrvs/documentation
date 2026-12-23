@@ -80,6 +80,16 @@ Backup server configuration is fully automated using Ansible playbooks. To boots
 A server can have either backup or restore configured — never both at the same time.
 {% endhint %}
 
+### Encryption of `dump` backups
+
+The `dump` backups of PostgreSQL and RustFS are encrypted with `openssl enc` and AES-256-CBC. OpenSSL makes the key from the backup encryption key with 600000 iterations of PBKDF2-HMAC-SHA256. OpenSSL does not store the number of iterations in the file. A restore must use the same number as the backup that it reads.
+
+Use a random backup encryption key of at least 32 characters, for example the output of `openssl rand -base64 32`. A person who steals a `dump` backup file can test keys offline.
+
+{% hint style="warning" %}
+Backups that were made before 2.2 use 10000 iterations. To restore one of them, see [Restore a backup from before 2.2](manual-restore-disaster-recovery.md#restore-a-backup-from-before-2.2).
+{% endhint %}
+
 ### Backup server filesystem structure
 
 Full backups are stored as compressed and encrypted archives in the backup server's remote repository. The repository is organized as follows:

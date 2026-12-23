@@ -73,7 +73,7 @@ Shown only while the record is sealed:
 {
   type: ActionType.CUSTOM,
   customActionType: 'UNSEAL',
-  icon: 'Unlock',
+  icon: 'LockOpen',
   label: { defaultMessage: 'Unseal', /* ... */ },
   form: [ /* For example: reason (TEXTAREA) */ ],
   conditionals: [
