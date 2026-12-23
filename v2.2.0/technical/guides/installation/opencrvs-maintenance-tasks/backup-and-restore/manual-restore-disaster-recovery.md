@@ -23,6 +23,21 @@ Usually reasons for manual restore:
 * **Manual restore when Automated restore is configured** on the cluster and operator needs to manually restore datastores. Scenario applies to staging environment. Restore
 * **Manual restore / Disaster recovery. Scenario applies to any environment.**
 
+### Restore a backup from before 2.2
+
+OpenCRVS 2.2 changed the number of PBKDF2 iterations of `dump` backups from 10000 to 600000. To restore a `dump` backup that was made before 2.2, set `BACKUP_ENCRYPTED_ITER` to `10000` for the restore job.
+
+* If automated restore is configured, add this to `environments/<environment>/dependencies/values.override.yaml` and run the "Deploy dependencies" workflow:
+
+  ```yaml
+  restore:
+    env:
+      BACKUP_ENCRYPTED_ITER: '10000'
+  ```
+* If you use the `helm template` command from [Manual restore / Disaster recovery](#manual-restore-disaster-recovery), add `--set-string restore.env.BACKUP_ENCRYPTED_ITER=10000` to it.
+
+Remove the setting after the restore. A restore of a 2.2 backup fails while the setting is there.
+
 ### Manual restore when Automated restore is configured
 
 {% hint style="info" %}

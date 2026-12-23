@@ -12,8 +12,10 @@ Using the BACKUP\_ENCRYPTION\_PASSPHRASE the backup archives downloaded in the *
 **Decrypt:**
 
 ```
-openssl enc -d -aes-256-cbc -salt -pbkdf2 -in postgres_backup_${DATE_OF_REQUIRED_BACKUP}.tar.gz.enc --out postgres_backup_${DATE_OF_REQUIRED_BACKUP}.tar.gz -pass pass:$BACKUP_ENCRYPTION_PASSPHRASE
+openssl enc -d -aes-256-cbc -salt -pbkdf2 -iter 600000 -in postgres_backup_${DATE_OF_REQUIRED_BACKUP}.tar.gz.enc --out postgres_backup_${DATE_OF_REQUIRED_BACKUP}.tar.gz -pass pass:$BACKUP_ENCRYPTION_PASSPHRASE
 ```
+
+OpenCRVS 2.2 and later encrypt the archives with 600000 iterations of PBKDF2. For a backup that was made before 2.2, use `-iter 10000`.
 
 Repeat the same command for the `rustfs_backup_${DATE_OF_REQUIRED_BACKUP}.tar.gz.enc` archive.
 
