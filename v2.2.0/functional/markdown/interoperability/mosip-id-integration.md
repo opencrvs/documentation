@@ -197,6 +197,7 @@ The field mapping from MOSIP ID schema to OpenCRVS form fields is defined in cou
 | Loading                     | Authentication request in progress.                                                                 |
 | Authenticated               | Authentication confirmed. Configured fields are pre-populated from MOSIP ID schema data.            |
 | CRVS system offline         | OpenCRVS cannot reach e-Signet. The e-Signet button is disabled.                                    |
+| New record not yet saved    | The e-Signet button is disabled until OpenCRVS saves the new record.                                |
 | Timeout / technical failure | Request timed out or returned a technical error. Any data already entered in the form is preserved. |
 
 When an individual authenticates via e-Signet, MOSIP issues a Partner-Specific User Token (PSUT). This token represents the individual in the context of OpenCRVS as a MOSIP partner, and is stored against the registration record. It allows OpenCRVS to reference the individual’s MOSIP identity in subsequent flows without storing or exposing the UIN.
