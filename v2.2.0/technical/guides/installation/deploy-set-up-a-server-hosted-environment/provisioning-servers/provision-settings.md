@@ -42,10 +42,12 @@ Defines versions for:
 * kubectl
 
 ```yaml
-kubernetes_version: "v1.36"
+kubernetes_version: "v1.37"
 ```
 
 Changing this value upgrades the Kubernetes components installed during provisioning. **Downgrades are not supported to ensure environment stability**.
+
+Upgrade one minor version at a time, for example from 1.35 to 1.36 and then to 1.37. Provisioning stops if you skip a version.
 
 #### Kubernetes Eviction Policy
 

@@ -16,11 +16,13 @@ OpenCRVS itself takes about 13 GB of disk space: Docker images, Helm charts and 
 
 ### Operating system
 
-* **Ubuntu**: 24.04+ (LTS).
+* **Ubuntu**: 24.04 or 26.04 (LTS).
 * **macOS**: 15+
 * **Windows**: 10+, use [WSL 2](https://learn.microsoft.com/en-us/windows/wsl/install) with an Ubuntu distribution, and run the commands on this page in the WSL terminal, except where a step says to use PowerShell. The OpenCRVS Tilt setup runs shell scripts that need a Linux shell.
 
 You need admin rights on your computer.
+
+For the Ubuntu version of servers, and how to upgrade from 24.04 to 26.04, see [Ubuntu version](deploy-set-up-a-server-hosted-environment/preparation-steps/setup-infrastructure.md#ubuntu-version).
 
 ### Software requirements
 
@@ -29,7 +31,7 @@ You need admin rights on your computer.
 | [Git](https://git-scm.com/downloads)                               | Used by Tilt to download the OpenCRVS Core Helm charts.                                                           |
 | [Docker](https://docs.docker.com/get-started/get-docker/)          | Builds the country configuration image locally.                                                                   |
 | [kubectl](https://kubernetes.io/docs/tasks/tools/)                 | Kubernetes command-line tool.                                                                                     |
-| Kubernetes                                                         | Local Kubernetes cluster. See [Start a local Kubernetes cluster](#start-a-local-kubernetes-cluster) below.        |
+| Kubernetes 1.33 or newer                                           | Local Kubernetes cluster. OpenCRVS v2.2 servers use 1.37. See [Start a local Kubernetes cluster](#start-a-local-kubernetes-cluster) below.        |
 | [Helm](https://helm.sh/docs/intro/install/)                        | Used by Tilt to render and deploy the OpenCRVS Helm charts.                                                       |
 | [Tilt](https://docs.tilt.dev/install.html)                         | Manages the local development environment.                                                                        |
 | [Node.js](https://nodejs.org/en/download) 22 (optional)            | Runs `npm create @opencrvs/countryconfig`, which creates your country configuration. Without Node.js, you can run the same command with Docker, see [Quick Start](quick-start.md). If you install Node.js, we recommend [nvm](https://github.com/nvm-sh/nvm). |
@@ -111,7 +113,7 @@ Other local Kubernetes engines, such as kind, k3d or MicroK8s, may also work. Ma
 
 ### Check your setup
 
-Run these commands. Each one must print a version, and `kubectl get nodes` must show your node as `Ready`:
+Run these commands. Each one must print a version, and `kubectl get nodes` must show your node as `Ready`, with version `v1.33` or newer:
 
 ```bash
 docker version
@@ -126,7 +128,7 @@ kubectl get nodes
 
 * [ ] Docker, kubectl, Helm, Tilt and Git are installed
 * [ ] `kubectl config current-context` shows your engine: `minikube`, `docker-desktop` or `orbstack`
-* [ ] The cluster node is `Ready`
+* [ ] The cluster node is `Ready` and runs Kubernetes 1.33 or newer
 * [ ] The cluster has at least 8 CPUs and 12 GB of memory
 * [ ] Ports 80 and 10350 are free
 

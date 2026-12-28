@@ -46,9 +46,9 @@ Regardless your system administrators must be capable of monitoring and increasi
 
 | Environment (use)                              | Minimum specification                                                                                                                  |
 | ---------------------------------------------- | -------------------------------------------------------------------------------------------------------------------------------------- |
-| development (learning / proof-of-concept) / qa | 16 GB RAM · 4 vCPU · 320 GB disk · Ubuntu 24.04 LTS x64 (headless)                                                                     |
-| production / staging                           | 32 GB RAM · 8 vCPU · disk space calculated as described in [Production / staging / backup disk space requirements](#production-staging-backup-disk-space-requirements) · Ubuntu 24.04 LTS x64 (headless) |
-| backup                                         | 1 GB RAM · 2 vCPU · disk space calculated as described in [Production / staging / backup disk space requirements](#production-staging-backup-disk-space-requirements) (2× the production disk size) · Ubuntu 24.04 LTS x64 (headless) |
+| development (learning / proof-of-concept) / qa | 16 GB RAM · 4 vCPU · 320 GB disk · Ubuntu 24.04 or 26.04 LTS x64 (headless)                                                                     |
+| production / staging                           | 32 GB RAM · 8 vCPU · disk space calculated as described in [Production / staging / backup disk space requirements](#production-staging-backup-disk-space-requirements) · Ubuntu 24.04 or 26.04 LTS x64 (headless) |
+| backup                                         | 1 GB RAM · 2 vCPU · disk space calculated as described in [Production / staging / backup disk space requirements](#production-staging-backup-disk-space-requirements) (2× the production disk size) · Ubuntu 24.04 or 26.04 LTS x64 (headless) |
 
 Notes:
 
@@ -63,7 +63,7 @@ Notes:
 If you are not using the correct version of Ubuntu, either recreate the server or upgrade Ubuntu.
 {% endhint %}
 
-OpenCRVS v2.1 supports the following Ubuntu Server LTS releases:
+OpenCRVS v2.2 supports the following Ubuntu Server LTS releases:
 
 * 24.04
 * 26.04
@@ -83,6 +83,14 @@ Description:    Ubuntu 24.04.4 LTS
 Release:        24.04
 Codename:       noble
 ```
+
+To move a server from 24.04 to 26.04, follow [Upgrading Ubuntu 24.04 to 26.04](https://documentation.opencrvs.org/v2.1/technical/guides/installation/advanced-topics/upgrading-ubuntu-24-04-to-26-04) in the v2.1 documentation. If you already run v2.2, the GitHub runner pods are in the `arc-runners` namespace and their controller is in `arc-systems`, not in `actions-runner-system`.
+
+### Kubernetes version
+
+Provisioning installs Kubernetes **1.37** on your servers, so you do not need to install it yourself. If you use your own cluster, for example a managed Kubernetes service, use version 1.33 or newer.
+
+To change the version, see [Kubernetes Version](../provisioning-servers/provision-settings.md#kubernetes-version).
 
 ### Production / staging / backup disk space requirements
 

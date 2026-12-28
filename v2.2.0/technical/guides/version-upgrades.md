@@ -388,6 +388,7 @@ The upgrade also formats the TypeScript and JavaScript files that it changes or 
 | [Documents are stored in RustFS, not MinIO](version-upgrades.md#documents-are-stored-in-rustfs-not-minio)                           | The dependencies chart deploys RustFS. `environment:init` moves the values.                                                                                  | Back up the documents. Keep the MinIO PVC. Move the values if `environment:init` does not manage them.      |
 | [Keep the staging restore on one version](version-upgrades.md#keep-the-staging-restore-on-one-version)                              | Nothing.                                                                                                                                                     | Turn off the staging restore during the upgrade. Turn it on again after the first 2.2 backup of production. |
 | [Logs are kept for 7 days](version-upgrades.md#logs-are-kept-for-7-days)                                                            | The default changes from 30 to 7 days.                                                                                                                       | Set the retention, if you want to keep logs for longer.                                                     |
+| [Kubernetes is upgraded to 1.37](version-upgrades.md#kubernetes-is-upgraded-to-1.37)                                                | Provisioning upgrades Kubernetes from 1.36 to 1.37.                                                                                                          | Upgrade to 1.36 first, if a cluster runs an older version.                                                  |
 
 ### Before deploying (Step 6)
 
@@ -451,6 +452,22 @@ v2.1 kept application logs for 30 days by default. v2.2 keeps them for 7 days, s
 **Done by the upgrade:** The `dependencies` chart changes the default.
 
 **Do by hand:** To keep logs for longer, set `monitoring.logs.retention_days` before you deploy the dependencies. See [Change the retention period](installation/advanced-topics/elasticsearch-disk-management.md#option-3-change-the-retention-period).
+
+#### Kubernetes is upgraded to 1.37
+
+v2.1 installed Kubernetes 1.36. v2.2 installs 1.37.
+
+**Done by the upgrade:** The **Provision** action (Steps 4, 5 and 7) upgrades Kubernetes on your servers.
+
+**Do by hand:** Check the version of each cluster with `kubectl get nodes` before you provision. Provisioning stops if a cluster runs 1.35 or older, because Kubernetes must be upgraded one minor version at a time:
+
+1.  Add the next version to `environments/<environment>/inventory-vars.yml`. Create the file if it does not exist:
+
+    ```yaml
+    kubernetes_version: "v1.36"
+    ```
+2. Commit the file and run the **Provision** action. Repeat with the next version until the cluster runs 1.36.
+3. Remove the line, commit, and run the **Provision** action again. It upgrades the cluster to 1.37.
 
 ### Country configuration (Step 2)
 
