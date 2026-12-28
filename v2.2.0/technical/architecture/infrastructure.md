@@ -50,15 +50,27 @@ OpenCRVS provides a **reference deployment architecture** that enables countries
 
 A typical reference deployment includes:
 
-* Kubernetes cluster
+* Servers with Ubuntu 24.04 or 26.04 LTS
+* Kubernetes cluster (provisioning installs version 1.37)
 * GitHub Self-Hosted Runner
 * Container registry
 * PostgreSQL
 * Elasticsearch
-* Object storage
+* Redis
+* RustFS, an S3-compatible object store for documents
 * Monitoring and logging components
 
 This reference architecture is suitable for most initial deployments and provides a solid foundation for production use.
+
+***
+
+#### What changed in v2.2
+
+* **RustFS replaces MinIO.** RustFS stores the attachments, signatures and other files of records. When you upgrade, it takes over the existing MinIO data, so you do not copy files. The hostnames and the setting names change, and you must back up the documents first. See [Documents are stored in RustFS, not MinIO](../guides/version-upgrades.md#documents-are-stored-in-rustfs-not-minio).
+* **You can use another S3-compatible store.** OpenCRVS uses the standard S3 API, so you can replace RustFS. Test the store first, because the backup and restore jobs only work with RustFS. See [S3 Storage](../guides/installation/advanced-topics/deploy-opencrvs-with-external-data-stores.md#s3-storage).
+* **Kubernetes is upgraded from 1.36 to 1.37.** Provisioning does this on your servers. See [Kubernetes is upgraded to 1.37](../guides/version-upgrades.md#kubernetes-is-upgraded-to-1.37).
+
+For the supported operating systems, see [Ubuntu version](../guides/installation/deploy-set-up-a-server-hosted-environment/preparation-steps/setup-infrastructure.md#ubuntu-version).
 
 ***
 

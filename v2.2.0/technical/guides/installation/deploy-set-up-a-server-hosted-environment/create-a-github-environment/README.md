@@ -38,8 +38,6 @@ Re-run script for each environment:
 * production
 
 {% hint style="info" %}
-_Migrating from an earlier version? ... Read the_ [_Migration from Docker swarm guide._](../migration-from-docker-swarm-guide.md)
-
 Configuring a **staging** or **prodution** Github environment requires you to have a **backup server** environment in place.
 
 No explicit **backup** _Github_ environment is created by this script anymore as of OpenCRVS v2.0.
@@ -52,7 +50,7 @@ To run the script, open terminal window and cd into your **forked infrastructure
 </strong></code></pre>
 
 {% hint style="info" icon="triangle-exclamation" %}
-You may notice that the same commands exist in an **infrastructure** folder in **forked countryconfig repo** but these exist only for backwards compatibility, e.g. OpenCRVS v1.8 or below and **should no longer be used**. Older installations should follow the [_Migration from Docker swarm guide_](../migration-from-docker-swarm-guide.md)
+You may notice that the same commands exist in an **infrastructure** folder in **forked countryconfig repo** but these exist only for backwards compatibility, e.g. OpenCRVS v1.8 or below and **should no longer be used**.
 {% endhint %}
 
 You will be asked to provide values to configure key OpenCRVS components. Some actions can be automated and the script will guide you to the next steps.

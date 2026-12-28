@@ -253,7 +253,6 @@ Each release may introduce:
 To upgrade your environment details:
 
 ```bash
-## IF on kubernetes
 cd <path>/opencrvs-<your-country>-infrastructure
 
 ## Moves each inventory file to environments/<environment>/inventory.yml
@@ -278,7 +277,7 @@ The script will:
    3. Click **Run workflow**
    4. Choose **'qa'** as **'Machine to provision'**
    5. Click **Run workflow**
-2. On Kubernetes, run the **Deploy Dependencies** GitHub Action for **'qa'**. Every release can update the dependencies (databases, logging, monitoring, backups), and **Deploy** does not update them. See [Running a dependencies deployment](installation/deploy-set-up-a-server-hosted-environment/deploy/running-a-dependencies-deployment.md).
+2. Run the **Deploy Dependencies** GitHub Action for **'qa'**. Every release can update the dependencies (databases, logging, monitoring, backups), and **Deploy** does not update them. See [Running a dependencies deployment](installation/deploy-set-up-a-server-hosted-environment/deploy/running-a-dependencies-deployment.md).
 3. Run **Deploy** GitHub Action using:
    * New opencrvs-core release version
    * The new countryconfig Docker image git hash
@@ -342,7 +341,7 @@ Use **Email All Users** to instruct staff to:
 
 1. Provision **Backup** server
 2. Provision **Production** server
-3. On Kubernetes, run **Deploy Dependencies**
+3. Run **Deploy Dependencies**
 4. **Deploy** using the new release and countryconfig image
 5. Monitor migrations in Kibana (`tag: migration`)
 6. Do not use production until migration finishes
@@ -385,7 +384,7 @@ The upgrade also formats the TypeScript and JavaScript files that it changes or 
 | [Notifications have their own form](version-upgrades.md#notifications-have-their-own-form-and-core-checks-the-roles-of-notifiers)   | Adds the notification forms. Marks the role scopes that break a rule.                                                                                        | Define each empty notification form. Fix the roles.                                                         |
 | [Revocation (optional)](version-upgrades.md#revocation-moving-from-a-custom-action-to-the-core-revoked-status-optional)             | Nothing.                                                                                                                                                     | All of it, if you move to the core `REVOKED` status.                                                        |
 | [Empty every outbox](version-upgrades.md#before-deploying-step-6)                                                                   | Nothing.                                                                                                                                                     | Tell the users to empty their outbox before the deploy (Step 6).                                            |
-| [Documents are stored in RustFS, not MinIO](version-upgrades.md#documents-are-stored-in-rustfs-not-minio)                           | The dependencies chart deploys RustFS. `environment:init` moves the values.                                                                                  | Back up the documents. Keep the MinIO PVC. Move the values if `environment:init` does not manage them.      |
+| [Documents are stored in RustFS, not MinIO](version-upgrades.md#documents-are-stored-in-rustfs-not-minio)                           | The dependencies chart deploys RustFS. `environment:init` moves the values.                                                                                  | Back up the documents. Keep the MinIO PVC. Stop MinIO. Move the values if `environment:init` does not manage them. |
 | [Keep the staging restore on one version](version-upgrades.md#keep-the-staging-restore-on-one-version)                              | Nothing.                                                                                                                                                     | Turn off the staging restore during the upgrade. Turn it on again after the first 2.2 backup of production. |
 | [Logs are kept for 7 days](version-upgrades.md#logs-are-kept-for-7-days)                                                            | The default changes from 30 to 7 days.                                                                                                                       | Set the retention, if you want to keep logs for longer.                                                     |
 | [Kubernetes is upgraded to 1.37](version-upgrades.md#kubernetes-is-upgraded-to-1.37)                                                | Provisioning upgrades Kubernetes from 1.36 to 1.37.                                                                                                          | Upgrade to 1.36 first, if a cluster runs an older version.                                                  |
@@ -424,7 +423,12 @@ The `dependencies` chart deploys RustFS in place of MinIO, and the documents ser
     kubectl annotate pvc minio helm.sh/resource-policy=keep -n <dependencies namespace>
     ```
 3. **Move the values yourself** if `environment:init` does not manage your environment: rename `minio` to `s3`, set `s3.public_endpoint`, point RustFS at the data of MinIO (`rustfs.host_data_path`, or `rustfs.pvc.name: minio`), and rename the `MINIO_*` variables of the documents service to `S3_*`. See [Migrate from MinIO](https://github.com/opencrvs/opencrvs-core/blob/develop/charts/dependencies/README.md#migrate-from-minio).
-4. **After the deploy, open a few documents** of existing records, and check that the backup job `rustfs-backup` runs.
+4.  **Stop MinIO when the backup is complete,** right before you deploy the dependencies. MinIO and RustFS must never run on the same data at the same time. Users cannot open documents until the upgrade is finished:
+
+    ```bash
+    kubectl scale statefulset minio --replicas=0 -n <dependencies namespace>
+    ```
+5. **After the deploy, open a few documents** of existing records, and check that the backup job `rustfs-backup` runs.
 
 #### Keep the staging restore on one version
 

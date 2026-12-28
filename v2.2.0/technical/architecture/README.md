@@ -33,9 +33,9 @@ OpenCRVS architecture is designed to deliver a **low total cost of ownership** w
 
 #### 3.1 Container orchestration
 
-**Kubernetes available in OpenCRVS 2.0**
+**Kubernetes**
 
-From version 2.0, OpenCRVS can be deployed to any Kubernetes cluster. Our previous platform technology Docker Swarm will still remain supported, at least until OpenCRVS v2.1 is released. All OpenCRVS services and the deployment is defined as Helm charts, as defined in the [opencrvs-core](https://github.com/opencrvs/opencrvs-core/tree/develop/charts) repository.
+OpenCRVS can be deployed to any Kubernetes cluster. All OpenCRVS services are deployed with the Helm charts in the [opencrvs-core](https://github.com/opencrvs/opencrvs-core/tree/develop/charts) repository.
 
 #### 3.2 Databases
 

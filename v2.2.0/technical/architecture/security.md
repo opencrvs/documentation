@@ -122,7 +122,6 @@ OpenCRVS automatically provisions secure infrastructure with multiple layers of 
 * **Firewall** — OpenCRVS automatically provisions a firewall on each node using Ansible. See [Ubuntu Firewall configuration](../guides/installation/advanced-topics/ubuntu-firewall-configuration.md).
 * **Network policies** — Kubernetes network policies restrict traffic between OpenCRVS pods and namespaces by default. See [Kubernetes Network Policy](../guides/installation/advanced-topics/kubernetes-network-policy.md).
 * **IP allowlists** — access to the application and to the admin consoles (Kibana, RustFS, Metabase) can be restricted to known IP ranges. See [IP Allowlisting](../guides/installation/advanced-topics/ip-allowlisting.md).
-* **IP allowlists** — access to the application and to the admin consoles (Kibana, MinIO, Metabase) can be restricted to known IP ranges. See [IP Allowlisting](../guides/installation/advanced-topics/ip-allowlisting.md).
 * **Access proxy** — an access proxy in front of the application can require users to authenticate with an identity provider before their requests reach OpenCRVS. See [Access proxy example: Cloudflare Access with Google](../guides/installation/advanced-topics/access-proxy-example-cloudflare-access.md), which also lists open source alternatives.
 * **SSH 2FA** — SSH users are configured to use Google Authenticator 2FA when connecting via a Terminal.
 * **Automated alerts** — every SSH login sends an alert email to the `ALERT_EMAIL` address.
@@ -139,9 +138,9 @@ OpenCRVS data is encrypted in transit via an SSL certificate that can be automat
 
 Encryption keys to the databases, API keys, and sensitive environment secrets are never stored in `.env` files.
 
-Instead, they are stored in RAM in inaccessible locations:
+Instead, they are stored in:
 
-* [**Docker Secrets**](https://docs.docker.com/engine/swarm/secrets/) — secrets are provided to deployment in encrypted form.
+* [**Kubernetes Secrets**](https://kubernetes.io/docs/concepts/configuration/secret/) — the services read their secrets from the cluster. Provisioning encrypts them at rest when `KUBE_ETCD_ENCRYPTION_KEY` is set.
 * [**Github Secrets**](https://docs.github.com/en/actions/security-guides/encrypted-secrets/) — deployment secrets are stored encrypted in Github.
 
 #### 5.4 Infrastructure monitoring
