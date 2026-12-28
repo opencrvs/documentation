@@ -22,6 +22,10 @@ This option keeps Elasticsearch deployed as part of the OpenCRVS dependencies ch
 
 Use this approach when the server has enough CPU and memory for Elasticsearch, but the default `/data` partition does not have enough space for Elasticsearch indices, logs, and monitoring data.
 
+{% hint style="warning" %}
+This moves all Elasticsearch data, including the search index with citizens' data. If `/data` is encrypted, encrypt the new disk too.
+{% endhint %}
+
 Before starting, make sure Elasticsearch is using `host_path` storage type, check helm chart values (`storage_type` or `elasticsearch.storage_type`).&#x20;
 
 1. Attach the new disk or volume to the server.
@@ -38,7 +42,7 @@ Before starting, make sure Elasticsearch is using `host_path` storage type, chec
 4.  Copy the existing Elasticsearch data from the default location to the new mount point:
 
     ```
-    rsync -rpv /data/elasticsearch /data2/elasticsearch
+    sudo rsync -av /data/elasticsearch/ /data2/elasticsearch/
     ```
 5.  Update `values.override.yaml` for the appropriate environment and set the new host data path. The path is configured with `elasticsearch.host_data_path`, as described in the [dependencies chart README](https://github.com/opencrvs/opencrvs-core/blob/v2.1.0/charts/dependencies/README.md#elasticsearch):
 
@@ -50,46 +54,30 @@ Before starting, make sure Elasticsearch is using `host_path` storage type, chec
 
 After deployment, Elasticsearch will mount the new host path and continue storing its data on the dedicated disk partition.
 
-#### Option 3: Reduce logs storage by Helm chart
+#### Option 3: Change the retention period
 
-OpenCRVS allows you to reduce Elasticsearch storage usage by lowering the retention period for observability data. This is configured in the dependencies Helm chart values. By default, application logs and monitoring metrics are retained for 30 days. APM data (traces and errors) is retained for 7 days and is not affected by these settings.
+Shorter retention is usually the simplest way to reduce the disk space that Elasticsearch uses. By default, application logs are kept for 7 days and monitoring metrics for 30 days. APM data (traces and errors) is kept for 7 days and is not affected by these settings.
 
-Use this option when Elasticsearch is running correctly, but disk usage is growing because logs or metrics are retained for longer than required.
+1.  Set the number of days in `environments/<environment>/dependencies/values.override.yaml`. You can set logs and metrics independently:
 
-Example configuration
+    ```yaml
+    monitoring:
+      logs:
+        retention_days: 30
+      metrics:
+        retention_days: 14
+    ```
+2. If you make the retention longer, check that the disk has enough space, see [Logging disk space requirements](../deploy-set-up-a-server-hosted-environment/preparation-steps/setup-infrastructure.md#logging-disk-space-requirements).
+3. Redeploy the OpenCRVS dependencies Helm chart.
+4.  Restart Filebeat and Metricbeat, which read the retention period only when they start:
 
-Update the environment `values.override.yaml` file:
+    ```bash
+    kubectl rollout restart daemonset filebeat metricbeat -n opencrvs-deps-<environment>
+    ```
 
-```
-monitoring:
-  logs:
-    retention_days: 14
-  metrics:
-    retention_days: 14
-```
+Elasticsearch Index Lifecycle Management (ILM) then deletes older indices automatically.
 
-This example keeps application logs and monitoring metrics for 14 days. After that, Elasticsearch Index Lifecycle Management (ILM) deletes the old indices automatically.
-
-You can configure logs and metrics independently:
-
-```
-monitoring:
-  logs:
-    retention_days: 7
-  metrics:
-    retention_days: 30
-```
-
-In this example:
-
-* Application logs are retained for 7 days.
-* Monitoring metrics are retained for 30 days.
-
-Redeploy the OpenCRVS dependencies Helm chart after changing these values.
-
-Reducing retention lowers the amount of disk space used by Elasticsearch over time. This is usually the simplest way to control observability storage growth without moving Elasticsearch data to another disk.
-
-However, shorter retention also means older logs and metrics will no longer be available in Kibana after they are deleted. This may affect troubleshooting, audit investigations, and historical performance analysis.
+Shorter retention means that older logs and metrics will no longer be available in Kibana after they are deleted. This may affect troubleshooting, audit investigations, and historical performance analysis.
 
 Before reducing retention, consider how long your team needs to keep logs for operational support and incident investigation. For production environments, avoid setting retention too low unless there is another system collecting or archiving logs.
 

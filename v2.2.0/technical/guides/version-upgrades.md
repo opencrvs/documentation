@@ -387,6 +387,7 @@ The upgrade also formats the TypeScript and JavaScript files that it changes or 
 | [Empty every outbox](version-upgrades.md#before-deploying-step-6)                                                                   | Nothing.                                                                                                                                                     | Tell the users to empty their outbox before the deploy (Step 6).                                            |
 | [Documents are stored in RustFS, not MinIO](version-upgrades.md#documents-are-stored-in-rustfs-not-minio)                           | The dependencies chart deploys RustFS. `environment:init` moves the values.                                                                                  | Back up the documents. Keep the MinIO PVC. Move the values if `environment:init` does not manage them.      |
 | [Keep the staging restore on one version](version-upgrades.md#keep-the-staging-restore-on-one-version)                              | Nothing.                                                                                                                                                     | Turn off the staging restore during the upgrade. Turn it on again after the first 2.2 backup of production. |
+| [Logs are kept for 7 days](version-upgrades.md#logs-are-kept-for-7-days)                                                            | The default changes from 30 to 7 days.                                                                                                                       | Set the retention, if you want to keep logs for longer.                                                     |
 
 ### Before deploying (Step 6)
 
@@ -442,6 +443,14 @@ Staging restores the backup of production every night. During the upgrade, stagi
     If you suspend the jobs, suspend `rustfs-restore` too after you deploy the dependencies of v2.2. The chart makes this new job, and it is not suspended.
 2. **After a restore, rebuild the search index.** A restore copies the database and the documents, but not the search index.
 3. **After you upgrade production (Step 7), wait for its first 2.2 backup,** or make one by hand. Then turn the restore of staging on again. The next restore copies the 2.2 data of production to staging.
+
+#### Logs are kept for 7 days
+
+v2.1 kept application logs for 30 days by default. v2.2 keeps them for 7 days, so the upgrade can delete older logs.
+
+**Done by the upgrade:** The `dependencies` chart changes the default.
+
+**Do by hand:** To keep logs for longer, set `monitoring.logs.retention_days` before you deploy the dependencies. See [Change the retention period](installation/advanced-topics/elasticsearch-disk-management.md#option-3-change-the-retention-period).
 
 ### Country configuration (Step 2)
 

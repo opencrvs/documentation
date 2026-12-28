@@ -152,6 +152,8 @@ Common directories:
 
 #### Elasticsearch disk cleanup
 
+If logs or metrics use most of the space, shorten their retention first, see [Change the retention period](elasticsearch-disk-management.md#option-3-change-the-retention-period).
+
 Check index sizes:
 
 ```

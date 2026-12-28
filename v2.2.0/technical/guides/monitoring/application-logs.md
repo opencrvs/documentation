@@ -18,7 +18,15 @@ The most common use case for viewing logs is debugging an issue with the install
 - Discover is not covered on this page, please visit official documentation
 {% endhint %}
 
-### 2. Application logs
+### 2. Retention and storage
+
+Application logs are kept for **7 days** by default. Set `monitoring.logs.retention_days` to keep them for a shorter or longer time, see [Change the retention period](../installation/advanced-topics/elasticsearch-disk-management.md#option-3-change-the-retention-period).
+
+Logs are stored in Elasticsearch, in `/data/elasticsearch` by default. If disk encryption is enabled, this folder is on the encrypted partition. To store them on another disk, see [Use a dedicated disk partition for Elasticsearch data](../installation/advanced-topics/elasticsearch-disk-management.md#option-2-use-a-dedicated-disk-partition-for-elasticsearch-data).
+
+Before you keep logs for longer, check that the disk has enough space, see [Logging disk space requirements](../installation/deploy-set-up-a-server-hosted-environment/preparation-steps/setup-infrastructure.md#logging-disk-space-requirements).
+
+### 3. Application logs
 
 To access the logs of a specific service, first log in to Kibana and navigate to **Observability** → **APM** → Service Inventory, open up the service you want to observe:
 
@@ -29,7 +37,7 @@ To access the logs of a specific service, first log in to Kibana and navigate to
 
 <figure><img src="../../../.gitbook/assets/image (31).png" alt=""><figcaption><p>Screenshot shows traefik service access logs. View logs for particular environment by narroving down results in "Environment" selector. Use date/time range to select logs for specific interval, use "Actions" to view more details from the log.</p></figcaption></figure>
 
-### 3. Traces view
+### 4. Traces view
 
 Another way of finding a specific request is by finding it through the **Observability** → **APM** → **Traces** or Switch to Transactions tab under selected service.
 

@@ -274,7 +274,7 @@ Logging data is stored in Elasticsearch and can be searched in Kibana. It comes 
 * Operating system logs (syslog and authentication logs), collected by Filebeat
 * OpenTelemetry traces from OpenCRVS services, Traefik and NGINX, collected by the OpenTelemetry Collector and stored in Elastic APM
 
-By default, the [OpenCRVS Dependencies Helm chart](https://github.com/opencrvs/opencrvs-core/tree/v2.1.0/charts/dependencies) keeps logs for 30 days and APM (tracing) data for 7 days. To change the log retention, set `monitoring.logs.retention_days`.
+By default, the [OpenCRVS Dependencies Helm chart](https://github.com/opencrvs/opencrvs-core/tree/develop/charts/dependencies) keeps logs and APM (tracing) data for 7 days. To change the log retention, see [Change the retention period](../../advanced-topics/elasticsearch-disk-management.md#option-3-change-the-retention-period).
 
 Unlike monitoring data, logging data grows with use: every record adds log entries as users declare, validate, register, search for, print and correct it. Estimate the logging disk from the number of records you register in a year, `records_per_year` from [Estimate the number of records](#estimate-the-number-of-records):
 
@@ -283,18 +283,21 @@ logging_disk = records_per_year / 365 * retention_days * 0.5 MB
 ```
 
 * `records_per_year`: records registered in a year. For a planning horizon of several years, use its last year: `records_per_year * (1 + growth_rate)^(years - 1)`
-* `retention_days`: number of days logs are kept, 30 by default
+* `retention_days`: number of days logs are kept, 7 by default
 * `0.5 MB`: logs per record
 
 Keep at least 10 GB for logs, even if the formula gives less: OpenCRVS services, Kubernetes and the operating system write logs even when nobody is using OpenCRVS.
 
-For the country in the [worked example](#worked-example), with 749,970 records a year, keeping logs for 30 days needs about 31 GB:
+For the country in the [worked example](#worked-example), with 749,970 records a year, 7 days of logs need 7.2 GB, so plan for the 10 GB minimum. Keeping logs for 30 days needs about 31 GB:
 
 ```
+logging_disk = 749,970 / 365 * 7 * 0.5 MB = 7.2 GB
 logging_disk = 749,970 / 365 * 30 * 0.5 MB = 30.8 GB
 ```
 
 The 0.5 MB per record comes from a measurement on the OpenCRVS end-to-end test environment, which runs the full automated test suite 3 to 4 times a day. Each run creates about 280 records. In 30 days, the tests created about 30,000 records and Filebeat stored 15.5 GB of logs: about 0.5 MB per record. Only about 40% of these log entries came from the OpenCRVS services under test. The rest came from Traefik, the operating system, Kubernetes and other test environments on the same servers, so the figure errs on the side of more disk space.
+
+Treat the result as a rough estimate: log size depends on user activity and can be several times larger. Before you keep logs for longer than the default, measure the actual size in your environment.
 
 The formula covers the logs collected by Filebeat. APM data needs extra space, which depends on traffic. The number of users signed in at the same time also affects the log volume, because the OpenCRVS client refreshes workqueues every 10 to 20 seconds.
 
