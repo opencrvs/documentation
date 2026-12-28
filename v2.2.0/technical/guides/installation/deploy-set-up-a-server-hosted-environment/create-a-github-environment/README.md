@@ -275,9 +275,11 @@ By default restore is configured to run at 00:00 AM by UTC, if you need to adjus
 
 #### Databases & monitoring
 
-The script will first ask whether to enable monitoring (Kibana, APM, Filebeat, Metricbeat, Elastalert, OpenTelemetry Collector and tracing). Disable it if the environment does not need its own monitoring stack, for example a hotfix environment on a cluster that already hosts another environment. The answer is stored as the `MONITORING_ENABLED` GitHub environment variable (default: enabled) and drives `monitoring.enabled`, `otel.enabled` and Traefik tracing in the generated Helm values. Re-run the script for existing environments to create the variable.
+The script will first ask whether to enable monitoring (Kibana, APM, Filebeat, Metricbeat, Elastalert, OpenTelemetry Collector and tracing). Disable it if the environment does not need its own monitoring stack, for example a hotfix environment on a cluster that already hosts another environment (see [Turn monitoring on or off](../../../monitoring/README.md#id-3.-turn-monitoring-on-or-off)). The answer is stored as the `MONITORING_ENABLED` GitHub environment variable (default: enabled) and drives `monitoring.enabled`, `otel.enabled` and Traefik tracing in the generated Helm values. Re-run the script for existing environments to create the variable.
 
 If monitoring is enabled, the script will proceed to ask you to set database and monitoring passwords. Strong passwords are suggested. It is advisable to accept the defaults presented to you. The Kibana questions are skipped when monitoring is disabled.
+
+The script also asks whether you want to use Sentry. Answer **No**: OpenCRVS no longer uses it.
 
 * `KIBANA_USERNAME`: (Default: opencrvs-admin): Kibana user name
 * `KIBANA_PASSWORD`: (Default: random value): Kibana password
@@ -382,7 +384,7 @@ Review modified files:
 `values.yaml` files are generated and **overwritten every time you run** `pnpm environment:init`. Put all your customisations in the `values.override.yaml` file next to each `values.yaml`, keeping the same YAML hierarchy. The script creates empty `values.override.yaml` files and never overwrites them. To remove a generated section, set its top-level key to `null` in `values.override.yaml`.
 {% endhint %}
 
-The generated values apply a hardened default configuration: Kubernetes network policies deny all traffic between namespaces except between `opencrvs-<environment name>` and `opencrvs-deps-<environment name>` (see [Kubernetes Network Policy](../../advanced-topics/kubernetes-network-policy.md)), OpenTelemetry tracing is enabled, and `OPENCRVS_ENVIRONMENT` is set to the environment name.
+The generated values apply a hardened default configuration: Kubernetes network policies deny all traffic between namespaces except between `opencrvs-<environment name>` and `opencrvs-deps-<environment name>` (see [Kubernetes Network Policy](../../advanced-topics/kubernetes-network-policy.md)), OpenTelemetry tracing is enabled if monitoring is enabled, and `OPENCRVS_ENVIRONMENT` is set to the environment name.
 
 ### Final notice
 
