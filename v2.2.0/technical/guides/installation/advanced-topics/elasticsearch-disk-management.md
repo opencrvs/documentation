@@ -81,3 +81,82 @@ Shorter retention means that older logs and metrics will no longer be available 
 
 Before reducing retention, consider how long your team needs to keep logs for operational support and incident investigation. For production environments, avoid setting retention too low unless there is another system collecting or archiving logs.
 
+### Shard and memory limits
+
+Elasticsearch can also stop working because it runs out of shards or memory. OpenCRVS records are safe in both cases, because they are stored in PostgreSQL.
+
+| | Out of shards | Out of memory |
+| --- | --- | --- |
+| **Cause** | Elasticsearch allows 1,000 shards per node. Each log index holds up to 200 MB and uses 2 shards (one is a replica), so about 100 GB of logs can reach the limit | By default, the Java heap can grow to 8 GB, which is also the memory limit of the pod. Kubernetes stops the pod when it uses more |
+| **What happens** | Elasticsearch cannot create new indices. New logs and metrics are not saved, and the reindex that runs in each deployment fails | Elasticsearch restarts again and again. Search and workqueues fail during each restart, and a reindex can time out |
+| **How to spot it** | `this cluster currently has [1000]/[1000] maximum normal shards open` in the logs of Filebeat or the reindex job | The pod has many restarts, and its last state is `OOMKilled` (exit code 137) |
+
+The error `all shards failed` or `NoShardAvailableActionException` is not the shard limit. It means that Elasticsearch cannot open an index, for example because it has just restarted or the [disk is full](disk-space-management.md#data-partition).
+
+#### Check the state of Elasticsearch
+
+Check the restarts and the last state of the pod:
+
+```bash
+kubectl describe pod elasticsearch-0 -n opencrvs-deps-<environment>
+```
+
+Open a shell in the pod. Run all `curl` commands below in this shell:
+
+```bash
+kubectl exec -it elasticsearch-0 -n opencrvs-deps-<environment> -- bash
+```
+
+Check the number of shards and the heap. Add up all rows of the `shards` column, including `UNASSIGNED`:
+
+```bash
+curl -s -u "elastic:$ELASTIC_PASSWORD" "localhost:9200/_cat/allocation?v&h=node,shards,disk.percent"
+curl -s -u "elastic:$ELASTIC_PASSWORD" "localhost:9200/_cat/nodes?v&h=name,heap.percent,heap.max"
+```
+
+#### Recover from the shard limit
+
+1.  Remove the replicas of the log indices. The default setup has one Elasticsearch node, so replicas are never used, but they count towards the limit:
+
+    ```bash
+    curl -X PUT -u "elastic:$ELASTIC_PASSWORD" "localhost:9200/filebeat-*/_settings" \
+      -H 'Content-Type: application/json' -d '{"index":{"number_of_replicas":0}}'
+    ```
+2.  If that is not enough, list the log indices from old to new, and delete the oldest ones. The deleted logs cannot be restored:
+
+    ```bash
+    curl -s -u "elastic:$ELASTIC_PASSWORD" "localhost:9200/_cat/indices/.ds-filebeat-*?v&h=index,store.size,creation.date.string&s=creation.date"
+    curl -X DELETE -u "elastic:$ELASTIC_PASSWORD" "localhost:9200/<index name>"
+    ```
+3. Run the deployment that failed again, or [reindex](../opencrvs-maintenance-tasks/reindexing.md#running-a-reindex-manually).
+
+New log indices get a replica again, so also shorten the retention (see [Prevent it](#prevent-it)). Raising `cluster.max_shards_per_node` gives you time, but more shards need more memory.
+
+#### Recover from running out of memory
+
+1.  Set a higher memory limit in `environments/<environment>/dependencies/values.override.yaml`. Use twice the heap, so 16 GB, and check that the server has this memory free:
+
+    ```yaml
+    elasticsearch:
+      resources:
+        memoryLimit: '16Gi'
+    ```
+2. Redeploy the OpenCRVS dependencies Helm chart.
+3. When the pod no longer restarts, run the deployment that failed again, or [reindex](../opencrvs-maintenance-tasks/reindexing.md#running-a-reindex-manually).
+
+If the server does not have enough memory, make the heap smaller instead. The next dependencies deployment resets this change, so run it again after each one:
+
+```bash
+kubectl set env statefulset/elasticsearch ES_JAVA_OPTS="-Xms4g -Xmx4g" -n opencrvs-deps-<environment>
+```
+
+{% hint style="warning" %}
+Do not set `ES_JAVA_OPTS` in `elasticsearch.env`. The chart already sets this variable, and an upgrade ignores your value.
+{% endhint %}
+
+#### Prevent it
+
+* Keep the log retention short, see [Change the retention period](#option-3-change-the-retention-period).
+* Set the memory limit to twice the heap before you go live.
+* Turn monitoring off in environments that do not need it, see [Turn monitoring on or off](../../monitoring/README.md#id-3.-turn-monitoring-on-or-off).
+* Check the shards, the restarts and the disk space regularly. The chart turns off the disk limits of Elasticsearch, so it writes until the disk is full.

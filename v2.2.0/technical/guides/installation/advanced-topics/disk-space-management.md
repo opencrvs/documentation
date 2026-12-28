@@ -154,10 +154,11 @@ Common directories:
 
 If logs or metrics use most of the space, shorten their retention first, see [Change the retention period](elasticsearch-disk-management.md#option-3-change-the-retention-period).
 
-Check index sizes:
+Open a shell in the Elasticsearch pod, and check index sizes:
 
 ```
-curl -X GET localhost:9200/_cat/indices?v&s=store.size
+kubectl exec -it elasticsearch-0 -n opencrvs-deps-<environment> -- bash
+curl -u "elastic:$ELASTIC_PASSWORD" "localhost:9200/_cat/indices?v&s=store.size"
 ```
 
 Delete old indices using:
@@ -168,7 +169,7 @@ Delete old indices using:
 Example:
 
 ```
-curl -X DELETE "localhost:9200/index-name"
+curl -X DELETE -u "elastic:$ELASTIC_PASSWORD" "localhost:9200/index-name"
 ```
 
 If Elasticsearch APIs are not available:
@@ -187,7 +188,7 @@ rm -rf /data/elasticsearch/*
 ```
 
 {% hint style="warning" %}
-This removes **all logs and monitoring data**.
+This removes **all logs and monitoring data**, and the search index. Redeploy the dependencies and OpenCRVS afterwards, which builds the search index again.
 {% endhint %}
 
 #### RustFS storage cleanup
