@@ -21,6 +21,47 @@ The record's current state at any point in time is the reduction of all actions 
 * **Full audit trail by construction.** There is no separate audit log to maintain in lockstep with the data — the data _is_ the log. For a civil registry, where every change carries legal weight, this matters.
 * **Reproducible state.** All consumers of OpenCRVS data can fold the same actions and arrive at the same state without coordination.
 
+#### 2.2 Each record keeps its configuration version
+
+An event configuration can have [several versions](../guides/configuration/events/README.md#event-versions), each effective from a date. When a record is created, it is stamped with the id of the version that it is created under. The stamp is `configVersionId`, and it does not change for the life of the record.
+
+This matters when the configuration changes. For example, a new law adds a required field to the birth form from 1 January 2027, so the country adds a version `v2` with that date:
+
+* A record created on or after 1 January 2027 is stamped with `v2` by default and has the new field.
+* A record created before that date keeps its older version. A correction to it in 2028 still uses the older form, validation rules and actions, so the record is not checked against rules that did not exist when it was created.
+
+The version id is stored, not worked out from the creation date each time. A later change to the dates of the versions does not move existing records to another version.
+
+Records created before OpenCRVS 2.2 have the version `initial`.
+
+#### 2.3 Where the version stamp sits
+
+The stamp is on the record, not on each action. All actions of a record use the same version.
+
+```mermaid
+erDiagram
+    events ||--|{ event_actions : "has"
+    events {
+        uuid id
+        text event_type "for example birth"
+        text tracking_id
+        text config_version_id "the version stamp, for example initial or v2"
+        timestamp created_at
+    }
+    event_actions {
+        uuid id
+        uuid event_id
+        text action_type "for example DECLARE or REGISTER"
+        action_status status "Requested, Accepted or Rejected"
+        jsonb declaration
+        timestamp created_at
+    }
+```
+
+The diagram shows only the main columns. The versions themselves are not in the database. They are in the country configuration, and `event_type` and `config_version_id` together identify the one that a record uses.
+
+The API returns the stamp as `configVersionId` in the event document. The derived state and the search results include it too.
+
 ***
 
 ### 3. PostgreSQL is the source of truth; Elasticsearch is a derived view
@@ -93,6 +134,7 @@ This integration point is where countries typically wire in their analytics ware
 ### 8. What this means for adopters
 
 * **Configurability is per-country, not per-deploy.** Event types and payload schemas are owned by your country configuration server. Birth/death/marriage are not hardcoded in the core.
+* **Keep every configuration version that records use.** Add a new version instead of removing or renaming an old one. A record cannot be opened if its version is no longer configured. See [Rules for versions](../guides/configuration/events/README.md#rules-for-versions).
 * **The full history is non-negotiable.** Actions are immutable; corrections happen by appending new actions, not by editing past ones. Errors stay visible in the log but no longer affect the derived state.
 * **You can rebuild from Postgres alone.** Losing Elasticsearch is recoverable; losing Postgres is not. Backup strategy should focus there.
 
