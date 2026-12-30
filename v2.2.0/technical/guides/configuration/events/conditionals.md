@@ -110,11 +110,11 @@ import { ConditionalType, field } from '@opencrvs/toolkit/events'
 Date fields support a chained API for comparing against the current date, an absolute date, or another date field:
 
 ```typescript
-// Father's DOB is before today
+// Father's DOB is today or earlier
 field('father.dob').isBefore().now()
 
-// Mother's DOB is before child's DOB
-field('mother.dob').isBefore().date(field('child.dob'))
+// Mother's DOB is before child's DOB (the same day is rejected)
+field('mother.dob').isBefore().days(0).fromDate(field('child.dob'))
 
 // Child's DOB is no more than 365 days in the past
 field('child.dob').isAfter().days(365).inPast()
@@ -125,10 +125,10 @@ field('mother.dob').isBefore().days(14 * 365).fromDate(field('child.dob'))
 
 The available chain steps for `.isBefore()` and `.isAfter()`:
 
-* `.now()` — compares against today.
-* `.date(date | field)` — compares against an absolute `YYYY-MM-DD` date or another date field.
+* `.now()` — compares against today. Today is accepted.
+* `.date(date | field)` — compares against an absolute `YYYY-MM-DD` date or another date field. The same day is accepted.
 * `.days(N).inPast()` / `.inFuture()` — N days before/after today.
-* `.days(N).fromDate(date | field)` / `.fromNow()` — N days before/after the given date.
+* `.days(N).fromDate(date | field)` / `.fromNow()` — N days before/after the given date. The boundary day is rejected. For example, `.days(0).fromDate(date)` rejects the same day.
 * `.days(N).beforeAction(ref)` / `.afterAction(ref)` — N days before/after the date of an action on the event. Create `ref` with `event.firstAction(...)` or `event.lastAction(...)`.
 
 `event.firstAction(type, ...)` and `event.lastAction(type, ...)` take one or more action types. They select the date of the first or the last accepted action that matches. For a custom action, pass `{ type: ActionType.CUSTOM, customActionType: 'NAME' }`. If the action was accepted asynchronously, the date of the original request is used. Until a matching action exists, the comparison uses today's date.
