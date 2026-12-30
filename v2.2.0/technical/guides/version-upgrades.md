@@ -375,6 +375,7 @@ The upgrade also formats the TypeScript and JavaScript files that it changes or 
 | ----------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------- |
 | [Core signs its requests to country config](version-upgrades.md#core-signs-its-requests-to-country-config)                          | Sets `auth: 'core'` on the routes that core calls. Adds the "Country config" integration and `getCoreApiToken()`. Marks each read of the token of a request. | Change each read of the token. Sign the requests in your tests.                                             |
 | [The search reindex runs as a job on each deploy](version-upgrades.md#the-search-reindex-runs-as-a-job-on-each-deploy)              | Sets `auth: 'core'` on `/reindex`. Removes the `record.reindex` scope.                                                                                       | Copy the location sync from the template.                                                                   |
+| [The analytics table has fewer rows and fewer indexes](version-upgrades.md#the-analytics-table-has-fewer-rows-and-fewer-indexes)    | Nothing.                                                                                                                                                     | Copy the changes from the template.                                                                         |
 | [Country config declares its integrations](version-upgrades.md#country-config-declares-its-integrations-in-get-config-integrations) | Adds `src/api/integration/declared.ts`. Lists the route changes.                                                                                             | Change the routes. Declare your integrations. Give the new credentials to each integration.                 |
 | [Only users can make integrations](version-upgrades.md#only-users-can-make-integrations)                                            | Marks each call to `integrations.create`.                                                                                                                    | Declare the integration instead.                                                                            |
 | [Records carry `configVersionId`](version-upgrades.md#records-carry-configversionid)                                                | Adds `configVersionId` to the event documents in your code.                                                                                                  | Add it to the event documents that still do not compile.                                                    |
@@ -551,14 +552,26 @@ The reindex of the search index now runs as a job in the `ocrvs-events` image. T
 
 **Do by hand:**
 
-* **The location sync of `/reindex`.** In the reference configuration, `/reindex` also copies the locations into the analytics database. Before v2.2, it called core with the token of the incoming request. This token is gone (see [Core signs its requests to country config](version-upgrades.md#core-signs-its-requests-to-country-config)), so the sync fails, and `/reindex` returns `500` for each batch. Copy `startLocationSync()`, `syncLocations()` and their state from `src/index.ts` of the [country configuration template](https://github.com/opencrvs/opencrvs-core/blob/develop/packages/countryconfig-template/src/index.ts), and call `startLocationSync()` from the action confirmation hook:
+* **The location sync of `/reindex`.** In the reference configuration, `/reindex` also copies the locations into the analytics database. Before v2.2, it called core with the token of the incoming request. This token is gone (see [Core signs its requests to country config](version-upgrades.md#core-signs-its-requests-to-country-config)), so the sync fails, and `/reindex` returns `500` for each batch. Copy `startLocationSync()`, `syncLocations()` and their state from `src/index.ts` of the [country configuration template](https://github.com/opencrvs/opencrvs-core/blob/develop/packages/countryconfig-template/src/index.ts), and call `startLocationSync()` from the action confirmation hook and from `/reindex`:
   * `syncLocations()` gets its own token from `getCoreApiToken()`.
-  * After an action, country config syncs the locations in the background, at most once each hour. The action does not wait for the sync, and a failed sync does not fail the action.
+  * After an action or a reindex batch, country config syncs the locations in the background, at most once each hour. The action or the batch does not wait for the sync, and a failed sync does not make it fail.
   * Before v2.2, only `/reindex` wrote the locations, so the Location filter of the dashboards was empty in a new environment. Now an action fills it.
 * **Your changes to the old reindex.** The job does not use `assets/elasticsearch/reindex.sh` or the `ocrvs-utilities` image. If you changed `reindex.sh` or `.github/workflows/reindex.yml`, move your changes to the new job.
 * **When the hook is off.** If you set `elasticsearch.reindex_enabled` to `false`, no deploy reindexes. Run the reindex yourself after the upgrade, because v2.2 changes what the search index stores (see [The `incomplete` flag is removed](version-upgrades.md#the-incomplete-flag-is-removed)).
 
 Only one reindex can run at a time. A second reindex stops with an error and does not change the index.
+
+#### The analytics table has fewer rows and fewer indexes
+
+A reindex replaces the rows of each record in `analytics.event_actions`, so a smaller table makes the reindex faster. The [country configuration template](https://github.com/opencrvs/opencrvs-core/tree/develop/packages/countryconfig-template) of v2.2 writes fewer rows to this table and creates fewer indexes on it.
+
+**Done by the upgrade:** Nothing.
+
+**Do by hand:** If your country configuration is a copy of the template, make the same changes in your copy:
+
+* **Rows.** In `src/analytics/analytics.ts`, do not write the `READ`, `ASSIGN` and `UNASSIGN` actions to analytics. Copy `ACTION_TYPES_NOT_IN_ANALYTICS` and the check that uses it from the template. Core still stores these actions. The dashboards of the template do not use them. If your own dashboards use one of them, remove it from the list.
+* **Old rows.** The next reindex removes the old rows of each record that it indexes. It does not index drafts, so the old rows of a draft stay until the next action on the draft.
+* **Indexes.** In `assets/postgres/setup-analytics.sh`, remove `UNIQUE (id, event_id)` from the table `analytics.event_actions`, and remove the index `analytics_idx_event_actions_event_id`. Copy the two `DROP` statements from the template, so that an existing database also loses them. The primary key and `idx_event_actions_event_id` do the same work.
 
 #### Country config declares its integrations in `GET /config/integrations`
 
