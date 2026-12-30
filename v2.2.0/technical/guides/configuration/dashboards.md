@@ -158,6 +158,10 @@ export const eventConfigs = [tennisClubMembershipEvent, birthEvent, deathEvent]
 
 The analytics pipeline reads `eventConfigs` and filters to entries where `analytics === true`.
 
+**5.3 Actions that are not written to analytics**
+
+The country configuration template does not write the `READ`, `ASSIGN` and `UNASSIGN` actions to `analytics.event_actions`. The dashboards of the template do not use them. If your dashboards need one of these actions, remove it from `ACTION_TYPES_NOT_IN_ANALYTICS` in `src/analytics/analytics.ts`, and run a [reindex](../installation/opencrvs-maintenance-tasks/reindexing.md).
+
 
 
 #### 6. Mark analytics fields
