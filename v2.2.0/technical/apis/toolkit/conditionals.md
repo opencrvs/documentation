@@ -36,15 +36,17 @@ The returned builder exposes these methods:
 | `.getByPath(parts)`                  | Same as `.get` but accepts a string array.                                    |
 | `.asDob()`                           | Shorthand for `.get('dob')`.                                                  |
 | `.asAge()`                           | Shorthand for `.get('age')`.                                                  |
-| `.isAfter().days(n).inPast()`        | Date is more than `n` days ago.                                               |
+| `.isAfter().days(n).inPast()`        | Date is fewer than `n` days ago, or in the future.                            |
 | `.isAfter().days(n).inFuture()`      | Date is more than `n` days in the future.                                     |
-| `.isAfter().days(n).fromDate(date)`  | Date is at least `n` days after a fixed date or field reference.              |
-| `.isAfter().date(date)`              | Date is after a fixed ISO date or another field reference (no day tolerance). |
-| `.isAfter().now()`                   | Date is in the future.                                                        |
-| `.isBefore().days(n).inPast()`       | Date is fewer than `n` days ago.                                              |
-| `.isBefore().days(n).fromDate(date)` | Date is fewer than `n` days before a fixed date or field reference.           |
-| `.isBefore().now()`                  | Date is in the past.                                                          |
+| `.isAfter().days(n).fromDate(date)`  | Date is more than `n` days after a fixed date or field reference.             |
+| `.isAfter().date(date)`              | Date is the same as or after a fixed ISO date or another field reference.     |
+| `.isAfter().now()`                   | Date is today or in the future.                                               |
+| `.isBefore().days(n).inPast()`       | Date is more than `n` days ago.                                               |
+| `.isBefore().days(n).fromDate(date)` | Date is more than `n` days before a fixed date or field reference.            |
+| `.isBefore().now()`                  | Date is today or in the past.                                                 |
 | `.isAfter()` or `.isBefore()` with `.days(n).beforeAction(ref)` / `.afterAction(ref)` | Compares the date with `n` days before/after the date of the action in `ref`. Create `ref` with `event.firstAction(...)` or `event.lastAction(...)`. Uses today until the action exists. |
+
+`.date()` and `.now()` also accept the same day. To reject the same day, use `.days(0).fromDate(date)`. For example, `field('mother.dob').isBefore().days(0).fromDate(field('child.dob'))` rejects a date of birth of the mother that is the same as the date of birth of the child.
 
 **Example 1 — show a field only when another field has a specific value**
 
