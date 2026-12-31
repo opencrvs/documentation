@@ -15,7 +15,7 @@ Country config is owned, maintained and customised by each country. It is the br
 ```mermaid
 flowchart LR
   User[Field agent / Registrar] --> Core[OpenCRVS Core]
-  Core <-->|HTTP webhooks| CountryConfig[Country config package]
+  Core <-->|signed HTTP requests| CountryConfig[Country config package]
   CountryConfig <--> SMS[SMS / Email provider]
   CountryConfig <--> NID[National ID system]
   CountryConfig <--> Other[Other 3rd-party systems]
@@ -68,6 +68,22 @@ sequenceDiagram
   Core-->>User: Remove from outbox
 ```
 
+### 4. How core and country config trust each other
+
+#### 4.1 Signed requests
+
+Core signs each request that it sends to country config. Country config verifies the signature with the public key that core publishes, and rejects requests without a valid signature. Thus, only core can read the configuration and call the triggers of country config.
+
+To call back into core, country config uses its own integration client. For the setup, see [Action triggers](../guides/configuration/action-triggers/README.md).
+
+#### 4.2 Integrations declared in country config
+
+Country config declares the integrations that connect to core, for example MOSIP, and the scopes of each integrating system. Core reads this list and makes an integration client for each of them.
+
+The deployment makes the secret of each integration and gives it directly to the integrating system. Core keeps only a hash of the secret. For the steps, see [Create a client](../guides/configuration/integrations/create-a-client.md).
+
+***
+
 ### 5. Action interception
 
 Some events — typically registration-lifecycle actions — can be intercepted by country config. Interception lets a country attach domain-specific validation or processing to an action without modifying Core.
@@ -83,7 +99,7 @@ Once country config acknowledges the event with a `2xx`, Core informs the user t
 * **Approve** — the action's effects are applied and the record moves forward in its lifecycle.
 * **Reject** — the action is marked rejected and the record returns to an appropriate workqueue for follow-up.
 
-Country config can resolve the action immediately in its response (`200` approves, `400` rejects) or answer `202` and resolve it later. A later approval or rejection must be made with country config's own system client holding the `record.action.accept` or `record.action.reject` scope — never with a user's token. Core also applies these rules:
+Country config can resolve the action immediately in its response (`200` approves, `400` rejects) or answer `202` and resolve it later. A later approval or rejection must be made with country config's own integration client holding the `record.action.accept` or `record.action.reject` scope — never with a user's token. Core also applies these rules:
 
 * The user who requested the action is unassigned from the record when country config answers `202`.
 * A pending action cannot be resolved while any user is assigned to the record.
@@ -120,12 +136,7 @@ This pattern lets countries plug arbitrary business logic and external dependenc
 
 ### 6. Country config calling back into Core
 
-Country config frequently needs to read or write data in Core — for example, to enrich a record before approving it, or to fetch contextual information before sending a notification. It does this through Core's standard APIs, authenticated in one of two ways:
-
-* **User JWT** — where a request from Core carries the JWT of the human user who triggered it (for example some user notification triggers), country config can reuse it. The call is performed _as that user_, with that user's permissions.
-* **System client token** — a service-to-service token for a system client registered in the admin UI or by country config itself. This is appropriate for background work, scheduled jobs, or any flow where no human user is in the loop, and it is **required** for approving or rejecting a pending action.
-
-Event action triggers do not carry a user's token. Core signs each request to country config ([RFC 9421](https://www.rfc-editor.org/rfc/rfc9421)) and sends no token. Country config verifies the signature with the toolkit's `core` auth strategy (`coreRequestAuth` from `@opencrvs/toolkit/request-signing`). To call back into Core, country config needs a system client of its own.
+Country config frequently needs to read or write data in Core — for example, to enrich a record before approving it, or to fetch contextual information before sending a notification. It does this through Core's standard APIs, with an **integration client token**. The integration client is one that a National System Admin made in the admin UI, or one that country config declares (see section 4.2). An integration client token is **required** for approving or rejecting a pending action.
 
 ***
 
@@ -138,7 +149,7 @@ Country config is more than a webhook receiver — it is the **trust and policy 
 * **Decoupling from Core upgrades.** Core's internal APIs evolve. Country config insulates third parties from those changes by exposing a stable, country-owned contract.
 * **Consistent behaviour with interception.** Many third-party interactions correspond to interceptable events. Routing them through country config keeps the approve/reject lifecycle coherent.
 
-Even when a third party needs to read Core data, the recommended pattern is to expose a country-config endpoint that fetches from Core (using a system client token) and returns a shaped, authorised response.
+Even when a third party needs to read Core data, the recommended pattern is to expose a country-config endpoint that fetches from Core (using an integration client token) and returns a shaped, authorised response.
 
 ```mermaid
 flowchart LR
@@ -147,7 +158,7 @@ flowchart LR
   Core[OpenCRVS Core]
 
   TP -->|country-defined API| CC
-  CC -->|JWT or system token| Core
+  CC -->|integration client token| Core
   TP -. discouraged direct call .-> Core
 ```
 
@@ -156,5 +167,7 @@ flowchart LR
 * Core's only integration peer is country config.
 * Every Core-side event is dispatched to country config over HTTP, with retries until a `2xx` response is received; user-originated actions stay in the outbox until fully processed.
 * Country config can extend behaviour (notifications, account events) and intercept registration actions, holding them as pending in Core until approved or rejected.
-* Country config calls Core using a system client token (or, where Core forwarded one, the originating user's JWT). Approving or rejecting a pending action always requires a system client with `record.action.accept` / `record.action.reject`.
+* Core signs each request to country config, and country config rejects requests without a valid signature.
+* Country config declares the integrations that connect to core. The deployment gives each secret directly to the integrating system, and core keeps only a hash of it.
+* Country config calls Core using an integration client token. Approving or rejecting a pending action always requires an integration client with `record.action.accept` / `record.action.reject`.
 * Third parties should always integrate through country config, never directly with Core.
