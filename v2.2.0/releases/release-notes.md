@@ -86,6 +86,14 @@ Read the [version-specific notes for 2.1](https://documentation.opencrvs.org/v2.
 
 **Core changelog:** [**https://github.com/opencrvs/opencrvs-core/blob/v2.1.5/CHANGELOG.md#215**](https://github.com/opencrvs/opencrvs-core/blob/v2.1.5/CHANGELOG.md#215)
 
+#### v2.1.6
+
+##### Bug fixes
+
+- **A death record sent to MOSIP is registered again.** Before, the record stayed declared with "No actions available", because `mosip-api` sent the `child.nid` field when it confirmed the registration, and death records do not have that field. [#14748](https://github.com/opencrvs/opencrvs-core/issues/14748)
+
+**Core changelog:** [**https://github.com/opencrvs/opencrvs-core/blob/v2.1.6/CHANGELOG.md#216**](https://github.com/opencrvs/opencrvs-core/blob/v2.1.6/CHANGELOG.md#216)
+
 ***
 
 ### v2.0
