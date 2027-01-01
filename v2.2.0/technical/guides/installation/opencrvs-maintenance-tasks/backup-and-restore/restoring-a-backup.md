@@ -147,6 +147,16 @@ restore:
 Restore jobs fail if `restore.host` is not set. When the environment is managed by the `pnpm environment:init` script, the value is populated from the `RESTORE_HOST` GitHub environment variable. Re-run `pnpm environment:init` for the environment if `RESTORE_HOST` is missing.
 {% endhint %}
 
+{% hint style="warning" %}
+The `dump` backups of PostgreSQL and RustFS are encrypted with a key that OpenSSL derives with 600000 PBKDF2 iterations. A restore must use the same number as the backup. Backups from before 2.2.0 use 10000 iterations. To restore one of them, set `BACKUP_ENCRYPTED_ITER` to `10000` in the restore job, and remove it after the restore:
+
+```yaml
+restore:
+  env:
+    BACKUP_ENCRYPTED_ITER: '10000'
+```
+{% endhint %}
+
 Push your changes to github and Re-[Deploy Dependencies](../../deploy-set-up-a-server-hosted-environment/deploy/running-a-dependencies-deployment.md)
 
 #### Enable reindex in OpenCRVS helm chart values
