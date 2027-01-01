@@ -18,6 +18,8 @@ While a reindex is in progress, OpenCRVS notifies the country config package. Th
 
 Because the notification fires whenever reindexing runs (both automatically on deployment and when triggered manually), any reprocessing you wire into this mechanism stays in sync with the core search index without needing a separate trigger.
 
+OpenCRVS also uses this hook outside a reindex. When a pending action is accepted, Core sends that one record to country config. See [Action confirmation](../../configuration/action-triggers/action-confirmation.md).
+
 ### How the reindex job runs
 
 The reindex runs as a job in the `ocrvs-events` image (`pnpm reindex:prod`). It uses the same environment and secrets as the events service and needs no token. For local development, run `pnpm reindex`.
