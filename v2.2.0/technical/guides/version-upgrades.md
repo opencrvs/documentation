@@ -556,6 +556,7 @@ The reindex of the search index now runs as a job in the `ocrvs-events` image. T
   * `syncLocations()` gets its own token from `getCoreApiToken()`.
   * After an action or a reindex batch, country config syncs the locations in the background, at most once each hour. The action or the batch does not wait for the sync, and a failed sync does not make it fail.
   * Before v2.2, only `/reindex` wrote the locations, so the Location filter of the dashboards was empty in a new environment. Now an action fills it.
+* **Single records.** Core also sends one record to `POST /reindex` when a pending action is accepted, for example when MOSIP accepts a birth registration. If you have your own `/reindex` handler, make sure that it can handle a single record outside a full reindex. See [Action confirmation](configuration/action-triggers/action-confirmation.md). Before v2.2, such an action was missing from analytics until the next action on the record. To add the records that are already missing, run a reindex.
 * **Your changes to the old reindex.** The job does not use `assets/elasticsearch/reindex.sh` or the `ocrvs-utilities` image. If you changed `reindex.sh` or `.github/workflows/reindex.yml`, move your changes to the new job.
 * **When the hook is off.** If you set `elasticsearch.reindex_enabled` to `false`, no deploy reindexes. Run the reindex yourself after the upgrade, because v2.2 changes what the search index stores (see [The `incomplete` flag is removed](version-upgrades.md#the-incomplete-flag-is-removed)).
 

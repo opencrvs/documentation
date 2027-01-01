@@ -104,6 +104,12 @@ await client.event.actions.register.reject.mutate({
 
 Replace `register` with the action type you are confirming, for example `archive` or `printCertificate`. To obtain `systemToken`, see [Authenticate a client](../integrations/authenticate-a-client.md).
 
+**Analytics after accepting**
+
+When a pending action is accepted, Core sends the record to `POST /reindex` on your country configuration. Your country configuration can then write the accepted action to the analytics database, so that it shows on the dashboards. Core sends one record, outside a full [reindex](../../installation/opencrvs-maintenance-tasks/reindexing.md). If you have your own `/reindex` handler, make sure that it can handle this.
+
+Core waits up to 10 seconds for the response. If the request fails, the action stays accepted and Core writes an error to its log. Core does not send the request again. The next confirmed action on the record, or a reindex, adds the missing data.
+
 {% hint style="info" %}
 Before OpenCRVS 2.1, a country configuration could confirm an action with the requesting user's token, or with a token obtained through the OAuth token-exchange grant. Both have been removed, together with the `record.confirm-registration` and `record.reject-registration` scopes and the `CONFIG_ACTION_CONFIRMATION_TOKEN_EXPIRY_SECONDS` auth environment variable.
 {% endhint %}
